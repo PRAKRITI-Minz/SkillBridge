@@ -1,184 +1,1851 @@
-.counter {
-  font-size: 16px;
-  padding: 5px 10px;
-  border-radius: 5px;
-  color: var(--accent);
-  background: var(--accent-bg);
-  border: 2px solid transparent;
-  transition: border-color 0.3s;
-  margin-bottom: 24px;
+@import url("https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600&display=swap");
 
-  &:hover {
-    border-color: var(--accent-border);
-  }
-  &:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 2px;
-  }
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
 }
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  font-family: "DM Sans", sans-serif;
+  background: #170708;
+  color: #f7eee9;
+}
+
+button,
+a {
+  font-family: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+.app {
+  min-height: 100vh;
+  overflow: hidden;
+
+  background:
+    radial-gradient(
+      circle at 75% 35%,
+      rgba(100, 29, 31, 0.28),
+      transparent 30%
+    ),
+    radial-gradient(
+      circle at 20% 80%,
+      rgba(82, 24, 27, 0.18),
+      transparent 30%
+    ),
+    #170708;
+}
+
+
+/* =====================================================
+   NAVBAR
+   ===================================================== */
+
+.navbar {
+  width: 100%;
+  height: 78px;
+
+  padding: 0 5%;
+
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  border-bottom: 1px solid rgba(255, 225, 215, 0.1);
+
+  background: rgba(23, 7, 8, 0.78);
+
+  backdrop-filter: blur(14px);
+
+  position: relative;
+  z-index: 10;
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+}
+
+.logo-mark {
+  width: 31px;
+  height: 31px;
+
+  display: grid;
+  place-items: center;
+
+  border-radius: 9px;
+
+  color: #f5ded3;
+
+  background: linear-gradient(
+    135deg,
+    #8e3b3d,
+    #3c1114
+  );
+
+  box-shadow:
+    0 0 20px rgba(130, 50, 52, 0.3);
+
+  font-size: 14px;
+}
+
+.nav-links {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+}
+
+.nav-links a {
+  color: #cbb8b3;
+
+  text-decoration: none;
+
+  font-size: 12px;
+
+  transition: 0.2s ease;
+}
+
+.nav-links a:hover {
+  color: #f5ded3;
+}
+
+.nav-button {
+  border: none;
+
+  padding: 11px 22px;
+
+  border-radius: 25px;
+
+  background: #f1d6c5;
+  color: #3c1717;
+
+  font-weight: 700;
+
+  cursor: pointer;
+
+  transition: 0.2s ease;
+}
+
+.nav-button:hover {
+  transform: translateY(-2px);
+  background: #ffe4d5;
+}
+
+
+/* =====================================================
+   HERO
+   ===================================================== */
 
 .hero {
+  min-height: 560px;
+
+  padding: 65px 8% 65px;
+
+  display: grid;
+
+  grid-template-columns: 1fr 1fr;
+
+  align-items: center;
+
+  gap: 20px;
+
+  position: relative;
+}
+
+.hero-content {
+  max-width: 650px;
+}
+
+.eyebrow {
+  color: #c48d83;
+
+  font-size: 11px;
+
+  font-weight: 700;
+
+  letter-spacing: 3px;
+
+  margin-bottom: 18px;
+}
+
+.hero h1 {
+  font-family: "Playfair Display", serif;
+
+  font-size: clamp(42px, 5vw, 68px);
+
+  line-height: 1.05;
+
+  font-weight: 500;
+
+  letter-spacing: -2px;
+}
+
+.hero h1 span,
+.roles-section h2 span,
+.platform-section h2 span,
+.portfolio-section h2 span,
+.platform-features h2 span {
+  color: #d99b8d;
+}
+
+.hero-description {
+  max-width: 510px;
+
+  margin-top: 25px;
+
+  color: #bca7a3;
+
+  font-size: 15px;
+
+  line-height: 1.75;
+}
+
+.hero-buttons {
+  display: flex;
+
+  gap: 14px;
+
+  margin-top: 32px;
+}
+
+.primary-button,
+.secondary-button {
+  padding: 13px 22px;
+
+  border-radius: 28px;
+
+  cursor: pointer;
+
+  font-weight: 600;
+}
+
+.primary-button {
+  border: none;
+
+  background: #e7c5b3;
+
+  color: #351414;
+}
+
+.primary-button span {
+  margin-left: 8px;
+}
+
+.secondary-button {
+  background: transparent;
+
+  color: #f1dfd8;
+
+  border: 1px solid rgba(236, 201, 188, 0.35);
+}
+
+.play {
+  font-size: 10px;
+
+  margin-right: 8px;
+}
+
+
+/* =====================================================
+   HERO VISUAL
+   ===================================================== */
+
+.hero-visual {
+  width: 570px;
+  height: 570px;
+
   position: relative;
 
-  .base,
-  .framework,
-  .vite {
-    inset-inline: 0;
-    margin: 0 auto;
-  }
+  margin: 0 auto;
 
-  .base {
-    width: 170px;
-    position: relative;
-    z-index: 0;
-  }
-
-  .framework,
-  .vite {
-    position: absolute;
-  }
-
-  .framework {
-    z-index: 1;
-    top: 34px;
-    height: 28px;
-    transform: perspective(2000px) rotateZ(300deg) rotateX(44deg) rotateY(39deg)
-      scale(1.4);
-  }
-
-  .vite {
-    z-index: 0;
-    top: 107px;
-    height: 26px;
-    width: auto;
-    transform: perspective(2000px) rotateZ(300deg) rotateX(40deg) rotateY(39deg)
-      scale(0.8);
-  }
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
-#center {
+
+/* Background glow */
+
+.glow {
+  position: absolute;
+
+  width: 330px;
+  height: 330px;
+
+  border-radius: 50%;
+
+  background: rgba(119, 35, 38, 0.30);
+
+  filter: blur(75px);
+
+  pointer-events: none;
+}
+
+
+/* =====================================================
+   ORBITAL RINGS
+   ===================================================== */
+
+.orbit {
+  position: absolute;
+
+  left: 50%;
+  top: 50%;
+
+  border-radius: 50%;
+
+  transform-origin: center;
+
+  pointer-events: none;
+}
+
+
+/* Horizontal ellipse */
+
+.orbit-horizontal {
+  width: 455px;
+  height: 190px;
+
+  transform:
+    translate(-50%, -50%)
+    rotate(-17deg);
+
+  border: 1px solid rgba(206, 141, 128, 0.23);
+}
+
+
+/* Vertical ellipse */
+
+.orbit-vertical {
+  width: 315px;
+  height: 455px;
+
+  transform:
+    translate(-50%, -50%)
+    rotate(18deg);
+
+  border: 1px solid rgba(206, 141, 128, 0.18);
+}
+
+
+/* Outer circle */
+
+.orbit-outer {
+  width: 500px;
+  height: 500px;
+
+  transform: translate(-50%, -50%);
+
+  border: 1px dashed rgba(206, 141, 128, 0.28);
+}
+
+
+/* =====================================================
+   CENTER CIRCLE
+   ===================================================== */
+
+.center-circle {
+  position: absolute;
+
+  left: 50%;
+  top: 50%;
+
+  transform: translate(-50%, -50%);
+
+  width: 150px;
+  height: 150px;
+
+  border-radius: 50%;
+
+  display: grid;
+  place-items: center;
+
+  background:
+    radial-gradient(
+      circle at 35% 30%,
+      #723b3b,
+      #270d0f 70%
+    );
+
+  border: 1px solid rgba(231, 190, 177, 0.3);
+
+  box-shadow:
+    0 0 50px rgba(132, 46, 48, 0.4),
+    inset 0 0 30px rgba(0, 0, 0, 0.5);
+
+  z-index: 5;
+}
+
+.center-icon {
+  font-size: 31px;
+
+  color: #e6c4b6;
+}
+
+
+/* =====================================================
+   ROLE CONNECTIONS
+   ===================================================== */
+
+.connection {
+  position: absolute;
+
+  display: flex;
+  align-items: center;
+
+  gap: 10px;
+
+  z-index: 8;
+}
+
+.connection strong {
+  display: block;
+
+  font-size: 14px;
+
+  color: #f7eee9;
+}
+
+.connection small {
+  display: block;
+
+  color: #a9908b;
+
+  font-size: 10px;
+
+  margin-top: 3px;
+}
+
+.connection-icon {
+  width: 43px;
+  height: 43px;
+
+  display: grid;
+  place-items: center;
+
+  border-radius: 50%;
+
+  background:
+    radial-gradient(
+      circle at 35% 30%,
+      #653235,
+      #321214
+    );
+
+  border: 1px solid #87504d;
+
+  box-shadow:
+    0 0 18px rgba(130, 57, 55, 0.22);
+
+  font-size: 18px;
+}
+
+
+/* =====================================================
+   FOUR PERFECTLY SYMMETRICAL POSITIONS
+   ===================================================== */
+
+/*
+             STUDENTS
+                ●
+                |
+                |
+       ● ------- ● ------- ●
+   INSTITUTION  CENTER   INDUSTRY
+                |
+                |
+                ●
+             ACADEMIA
+
+   All four are positioned at the same radius.
+*/
+
+
+/* ================= TOP ================= */
+
+.student {
+  top: 35px;
+  left: 50%;
+
+  transform: translateX(-50%);
+
+  flex-direction: column;
+
+  gap: 7px;
+
+  text-align: center;
+}
+
+.student .connection-text {
   display: flex;
   flex-direction: column;
-  gap: 25px;
-  place-content: center;
-  place-items: center;
-  flex-grow: 1;
+  align-items: center;
+}
 
-  @media (max-width: 1024px) {
-    padding: 32px 20px 24px;
+.student .connection-icon {
+  order: 0;
+}
+
+
+/* ================= RIGHT ================= */
+
+.industry {
+  top: 50%;
+  right: -2px;
+
+  transform: translateY(-50%);
+
+  flex-direction: row;
+}
+
+
+/* ================= BOTTOM ================= */
+
+.academia {
+  bottom: 35px;
+  left: 50%;
+
+  transform: translateX(-50%);
+
+  flex-direction: column;
+
+  gap: 7px;
+
+  text-align: center;
+}
+
+.academia .connection-text {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.academia .connection-icon {
+  order: 0;
+}
+
+
+/* ================= LEFT ================= */
+
+.institution {
+  top: 50%;
+  left: -2px;
+
+  transform: translateY(-50%);
+
+  flex-direction: row-reverse;
+
+  text-align: right;
+}
+
+.institution .connection-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+
+/* =====================================================
+   SMALL CONNECTION DOTS
+   ===================================================== */
+
+.connection::after {
+  content: "";
+
+  position: absolute;
+
+  width: 5px;
+  height: 5px;
+
+  border-radius: 50%;
+
+  background: #d99886;
+
+  box-shadow:
+    0 0 9px rgba(217, 152, 134, 0.6);
+}
+
+
+/* Top dot */
+
+.student::after {
+  left: 50%;
+  bottom: -27px;
+
+  transform: translateX(-50%);
+}
+
+
+/* Right dot */
+
+.industry::after {
+  left: -27px;
+  top: 50%;
+
+  transform: translateY(-50%);
+}
+
+
+/* Bottom dot */
+
+.academia::after {
+  left: 50%;
+  top: -27px;
+
+  transform: translateX(-50%);
+}
+
+
+/* Left dot */
+
+.institution::after {
+  right: -27px;
+  top: 50%;
+
+  transform: translateY(-50%);
+}
+
+
+/* =====================================================
+   COMMON SECTIONS
+   ===================================================== */
+
+.roles-section,
+.platform-section,
+.platform-features {
+  padding: 105px 8%;
+}
+
+.roles-section {
+  text-align: center;
+
+  border-top: 1px solid rgba(240, 210, 200, 0.1);
+}
+
+.roles-section h2,
+.platform-section h2,
+.platform-features h2 {
+  font-family: "Playfair Display", serif;
+
+  font-size: 48px;
+
+  line-height: 1.15;
+
+  font-weight: 500;
+}
+
+.section-description {
+  max-width: 620px;
+
+  margin: 20px auto 0;
+
+  color: #9f8984;
+
+  line-height: 1.7;
+
+  font-size: 14px;
+}
+
+
+/* =====================================================
+   FOUR ROLE CARDS
+   ===================================================== */
+
+.role-cards {
+  margin-top: 55px;
+
+  display: grid;
+
+  grid-template-columns: repeat(4, 1fr);
+
+  gap: 18px;
+
+  text-align: left;
+}
+
+.role-card {
+  min-height: 390px;
+
+  padding: 30px 25px;
+
+  border-radius: 18px;
+
+  border: 1px solid rgba(225, 188, 176, 0.15);
+
+  background:
+    linear-gradient(
+      145deg,
+      rgba(91, 31, 33, 0.35),
+      rgba(31, 11, 12, 0.9)
+    );
+
+  transition: 0.25s ease;
+}
+
+.role-card:hover {
+  transform: translateY(-6px);
+
+  border-color: rgba(225, 188, 176, 0.32);
+
+  box-shadow:
+    0 20px 50px rgba(0, 0, 0, 0.3);
+}
+
+.role-icon {
+  width: 48px;
+  height: 48px;
+
+  display: grid;
+  place-items: center;
+
+  border-radius: 13px;
+
+  background: rgba(119, 50, 50, 0.25);
+
+  border: 1px solid rgba(210, 150, 138, 0.2);
+
+  font-size: 21px;
+
+  margin-bottom: 22px;
+}
+
+.role-card h3 {
+  font-size: 21px;
+
+  margin-bottom: 12px;
+}
+
+.role-card > p {
+  color: #a9938e;
+
+  font-size: 13px;
+
+  line-height: 1.7;
+
+  min-height: 88px;
+}
+
+.role-features {
+  display: flex;
+
+  flex-wrap: wrap;
+
+  gap: 7px;
+
+  margin-top: 18px;
+}
+
+.role-features span {
+  padding: 6px 9px;
+
+  border-radius: 20px;
+
+  background: rgba(218, 160, 145, 0.08);
+
+  border: 1px solid rgba(218, 160, 145, 0.13);
+
+  color: #c6aaa3;
+
+  font-size: 9px;
+}
+
+.role-button {
+  width: 100%;
+
+  margin-top: 25px;
+
+  padding: 11px;
+
+  border-radius: 22px;
+
+  border: 1px solid rgba(226, 190, 177, 0.25);
+
+  background: transparent;
+
+  color: #e8ccc0;
+
+  cursor: pointer;
+}
+
+.role-button:hover {
+  background: #e7c5b3;
+
+  color: #351414;
+}
+
+
+/* =====================================================
+   PLATFORM SECTIONS
+   ===================================================== */
+
+.platform-section {
+  border-top: 1px solid rgba(240, 210, 200, 0.08);
+}
+
+.platform-section.alternate {
+  background:
+    radial-gradient(
+      circle at 70% 40%,
+      rgba(91, 30, 32, 0.16),
+      transparent 35%
+    );
+}
+
+.section-heading {
+  max-width: 720px;
+}
+
+.section-heading h2 {
+  margin-bottom: 20px;
+}
+
+.section-heading > p:last-child {
+  color: #9f8984;
+
+  font-size: 14px;
+
+  line-height: 1.8;
+
+  max-width: 650px;
+}
+
+
+/* =====================================================
+   FEATURE GRID
+   ===================================================== */
+
+.feature-grid {
+  margin-top: 50px;
+
+  display: grid;
+
+  grid-template-columns: repeat(4, 1fr);
+
+  gap: 18px;
+}
+
+.feature-box {
+  padding: 28px;
+
+  min-height: 220px;
+
+  border-radius: 17px;
+
+  border: 1px solid rgba(225, 188, 176, 0.12);
+
+  background: rgba(70, 22, 24, 0.25);
+}
+
+.feature-number {
+  color: #b8796e;
+
+  font-size: 12px;
+
+  margin-bottom: 28px;
+}
+
+.feature-box h3 {
+  font-size: 17px;
+
+  margin-bottom: 12px;
+}
+
+.feature-box p {
+  color: #9f8984;
+
+  font-size: 12px;
+
+  line-height: 1.7;
+}
+
+
+/* =====================================================
+   LEARNING PROGRAMS
+   ===================================================== */
+
+.learning-row {
+  margin-top: 50px;
+
+  display: grid;
+
+  grid-template-columns: repeat(4, 1fr);
+
+  gap: 18px;
+}
+
+.learning-card {
+  padding: 28px;
+
+  border-left: 2px solid #8d4d48;
+
+  background: rgba(78, 25, 27, 0.2);
+}
+
+.learning-card span {
+  color: #b8796e;
+
+  font-size: 11px;
+}
+
+.learning-card h3 {
+  margin: 20px 0 8px;
+
+  font-size: 17px;
+}
+
+.learning-card p {
+  color: #9f8984;
+
+  font-size: 12px;
+
+  line-height: 1.6;
+}
+
+
+/* =====================================================
+   COLLABORATION
+   ===================================================== */
+
+.collaboration-grid {
+  margin-top: 50px;
+
+  display: grid;
+
+  grid-template-columns: repeat(3, 1fr);
+
+  gap: 20px;
+}
+
+.collaboration-box {
+  padding: 30px;
+
+  border-radius: 18px;
+
+  background:
+    linear-gradient(
+      145deg,
+      rgba(91, 31, 33, 0.3),
+      rgba(31, 11, 12, 0.7)
+    );
+
+  border: 1px solid rgba(225, 188, 176, 0.13);
+}
+
+.collaboration-box h3 {
+  margin-bottom: 20px;
+}
+
+.collaboration-box ul {
+  list-style: none;
+}
+
+.collaboration-box li {
+  color: #a9938e;
+
+  font-size: 12px;
+
+  padding: 9px 0;
+
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.collaboration-box li::before {
+  content: "→";
+
+  color: #c88a7d;
+
+  margin-right: 10px;
+}
+
+
+/* =====================================================
+   DIGITAL PORTFOLIO
+   ===================================================== */
+
+.portfolio-section {
+  padding: 110px 8%;
+
+  border-top: 1px solid rgba(240, 210, 200, 0.08);
+
+  background:
+    radial-gradient(
+      circle at 75% 50%,
+      rgba(120, 38, 41, 0.3),
+      transparent 35%
+    );
+}
+
+.portfolio-content {
+  max-width: 700px;
+}
+
+.portfolio-content h2 {
+  font-family: "Playfair Display", serif;
+
+  font-size: 55px;
+
+  line-height: 1.1;
+
+  font-weight: 500;
+}
+
+.portfolio-content > p:not(.eyebrow) {
+  margin-top: 20px;
+
+  color: #a9938e;
+
+  max-width: 560px;
+
+  line-height: 1.8;
+}
+
+.portfolio-tags {
+  display: flex;
+
+  flex-wrap: wrap;
+
+  gap: 10px;
+
+  margin-top: 30px;
+}
+
+.portfolio-tags span {
+  padding: 9px 15px;
+
+  border-radius: 22px;
+
+  border: 1px solid rgba(225, 188, 176, 0.18);
+
+  color: #d0b3aa;
+
+  font-size: 11px;
+}
+
+
+/* =====================================================
+   ANALYTICS
+   ===================================================== */
+
+.analytics-grid {
+  margin-top: 50px;
+
+  display: grid;
+
+  grid-template-columns: repeat(4, 1fr);
+
+  gap: 18px;
+}
+
+.analytics-card {
+  padding: 25px;
+
+  border-radius: 15px;
+
+  border: 1px solid rgba(225, 188, 176, 0.13);
+
+  background: rgba(70, 22, 24, 0.28);
+}
+
+.analytics-card strong {
+  display: block;
+
+  font-size: 15px;
+
+  margin-bottom: 8px;
+}
+
+.analytics-card span {
+  color: #9f8984;
+
+  font-size: 11px;
+}
+
+
+/* =====================================================
+   PLATFORM FEATURES
+   ===================================================== */
+
+.platform-features {
+  text-align: center;
+
+  border-top: 1px solid rgba(240, 210, 200, 0.08);
+}
+
+.platform-feature-list {
+  max-width: 1000px;
+
+  margin: 55px auto 0;
+
+  display: grid;
+
+  grid-template-columns: repeat(3, 1fr);
+
+  gap: 1px;
+
+  background: rgba(225, 188, 176, 0.12);
+
+  border: 1px solid rgba(225, 188, 176, 0.12);
+}
+
+.platform-feature-list > div {
+  padding: 30px;
+
+  text-align: left;
+
+  background: #1d0a0b;
+}
+
+.platform-feature-list h3 {
+  font-size: 15px;
+
+  margin-bottom: 10px;
+}
+
+.platform-feature-list p {
+  color: #9f8984;
+
+  font-size: 11px;
+
+  line-height: 1.7;
+}
+
+
+/* =====================================================
+   FOOTER
+   ===================================================== */
+
+.footer {
+  padding: 40px 8%;
+
+  border-top: 1px solid rgba(240, 210, 200, 0.1);
+
+  display: flex;
+
+  justify-content: space-between;
+
+  align-items: center;
+}
+
+.footer-logo {
+  display: flex;
+
+  align-items: center;
+
+  gap: 10px;
+
+  font-weight: 700;
+}
+
+.footer > p {
+  color: #806d69;
+
+  font-size: 11px;
+}
+
+
+/* =====================================================
+   RESPONSIVE
+   ===================================================== */
+
+@media (max-width: 1250px) {
+
+  .nav-links {
     gap: 18px;
+  }
+
+  .nav-links a {
+    font-size: 10px;
+  }
+
+  .hero {
+    padding-left: 6%;
+    padding-right: 6%;
+  }
+
+  .hero-visual {
+    width: 500px;
+    height: 500px;
+  }
+
+  .orbit-horizontal {
+    width: 400px;
+    height: 170px;
+  }
+
+  .orbit-vertical {
+    width: 280px;
+    height: 400px;
+  }
+
+  .orbit-outer {
+    width: 440px;
+    height: 440px;
+  }
+
+  .center-circle {
+    width: 135px;
+    height: 135px;
+  }
+
+  .student {
+    top: 27px;
+  }
+
+  .academia {
+    bottom: 27px;
+  }
+
+  .industry {
+    right: -8px;
+  }
+
+  .institution {
+    left: -8px;
   }
 }
 
-#next-steps {
-  display: flex;
-  border-top: 1px solid var(--border);
-  text-align: left;
 
-  & > div {
-    flex: 1 1 0;
-    padding: 32px;
-    @media (max-width: 1024px) {
-      padding: 24px 20px;
-    }
+/* =====================================================
+   TABLET
+   ===================================================== */
+
+@media (max-width: 1050px) {
+
+  .nav-links {
+    display: none;
   }
 
-  .icon {
-    margin-bottom: 16px;
-    width: 22px;
-    height: 22px;
+  .hero {
+    grid-template-columns: 1fr;
+
+    text-align: center;
+
+    padding-top: 70px;
+    padding-bottom: 70px;
   }
 
-  @media (max-width: 1024px) {
+  .hero-content {
+    margin: auto;
+  }
+
+  .hero-description {
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  .hero-buttons {
+    justify-content: center;
+  }
+
+  .hero-visual {
+    margin-top: 20px;
+  }
+
+  .role-cards,
+  .feature-grid,
+  .learning-row,
+  .analytics-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+
+/* =====================================================
+   MOBILE
+   ===================================================== */
+
+@media (max-width: 650px) {
+
+  .navbar {
+    padding: 0 20px;
+  }
+
+  .logo {
+    font-size: 18px;
+  }
+
+  .nav-button {
+    padding: 9px 15px;
+
+    font-size: 11px;
+  }
+
+  .hero {
+    padding: 55px 20px;
+  }
+
+  .hero h1 {
+    font-size: 40px;
+  }
+
+  .hero-visual {
+    width: 390px;
+    height: 390px;
+
+    transform: scale(0.82);
+
+    margin-top: -15px;
+  }
+
+  .orbit-horizontal {
+    width: 315px;
+    height: 135px;
+  }
+
+  .orbit-vertical {
+    width: 225px;
+    height: 315px;
+  }
+
+  .orbit-outer {
+    width: 350px;
+    height: 350px;
+  }
+
+  .center-circle {
+    width: 115px;
+    height: 115px;
+  }
+
+  .connection-icon {
+    width: 38px;
+    height: 38px;
+
+    font-size: 15px;
+  }
+
+  .connection strong {
+    font-size: 12px;
+  }
+
+  .connection small {
+    font-size: 9px;
+  }
+
+  .student {
+    top: 20px;
+  }
+
+  .academia {
+    bottom: 20px;
+  }
+
+  .industry {
+    right: -20px;
+  }
+
+  .institution {
+    left: -20px;
+  }
+
+  .roles-section,
+  .platform-section,
+  .platform-features,
+  .portfolio-section {
+    padding: 75px 25px;
+  }
+
+  .roles-section h2,
+  .platform-section h2,
+  .platform-features h2 {
+    font-size: 38px;
+  }
+
+  .role-cards,
+  .feature-grid,
+  .learning-row,
+  .analytics-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .collaboration-grid,
+  .platform-feature-list {
+    grid-template-columns: 1fr;
+  }
+
+  .footer {
     flex-direction: column;
+
+    gap: 15px;
+
     text-align: center;
   }
 }
 
-#docs {
-  border-right: 1px solid var(--border);
 
-  @media (max-width: 1024px) {
-    border-right: none;
-    border-bottom: 1px solid var(--border);
-  }
-}
+/* =====================================================
+   VERY SMALL MOBILE
+   ===================================================== */
 
-#next-steps ul {
-  list-style: none;
-  padding: 0;
-  display: flex;
-  gap: 8px;
-  margin: 32px 0 0;
+@media (max-width: 430px) {
 
-  .logo {
-    height: 18px;
+  .hero-visual {
+    transform: scale(0.68);
+
+    margin-top: -30px;
+    margin-bottom: -30px;
   }
 
-  a {
-    color: var(--text-h);
-    font-size: 16px;
-    border-radius: 6px;
-    background: var(--social-bg);
-    display: flex;
-    padding: 6px 12px;
+  .hero h1 {
+    font-size: 37px;
+  }
+
+  .hero-buttons {
+    flex-direction: column;
     align-items: center;
-    gap: 8px;
-    text-decoration: none;
-    transition: box-shadow 0.3s;
-
-    &:hover {
-      box-shadow: var(--shadow);
-    }
-    .button-icon {
-      height: 18px;
-      width: 18px;
-    }
-  }
-
-  @media (max-width: 1024px) {
-    margin-top: 20px;
-    flex-wrap: wrap;
-    justify-content: center;
-
-    li {
-      flex: 1 1 calc(50% - 8px);
-    }
-
-    a {
-      width: 100%;
-      justify-content: center;
-      box-sizing: border-box;
-    }
   }
 }
+/* =====================================================
+   AUTHENTICATION
+   ===================================================== */
 
-#spacer {
-  height: 88px;
-  border-top: 1px solid var(--border);
-  @media (max-width: 1024px) {
-    height: 48px;
-  }
-}
-
-.ticks {
+.auth-page {
+  min-height: 100vh;
+  background: #170b0d;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 20px;
   position: relative;
+  overflow: hidden;
+}
+
+.auth-page::before {
+  content: "";
+  position: absolute;
+  width: 500px;
+  height: 500px;
+  border-radius: 50%;
+  background: #8f3038;
+  opacity: 0.12;
+  filter: blur(100px);
+  top: -180px;
+  right: -120px;
+}
+
+.auth-page::after {
+  content: "";
+  position: absolute;
+  width: 400px;
+  height: 400px;
+  border-radius: 50%;
+  background: #f0a28d;
+  opacity: 0.08;
+  filter: blur(100px);
+  bottom: -180px;
+  left: -100px;
+}
+
+.auth-card {
   width: 100%;
+  max-width: 480px;
+  background: rgba(45, 20, 23, 0.92);
+  border: 1px solid rgba(240, 162, 141, 0.18);
+  border-radius: 24px;
+  padding: 48px;
+  position: relative;
+  z-index: 1;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.35);
+}
 
-  &::before,
-  &::after {
-    content: '';
-    position: absolute;
-    top: -4.5px;
-    border: 5px solid transparent;
+.auth-logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #fff;
+  font-size: 22px;
+  font-weight: 700;
+  margin-bottom: 45px;
+}
+
+.auth-logo .logo-mark {
+  color: #f0a28d;
+  font-size: 20px;
+}
+
+.auth-card .eyebrow {
+  margin-bottom: 12px;
+}
+
+.auth-card h1 {
+  color: #fff;
+  font-family: "Playfair Display", serif;
+  font-size: 38px;
+  line-height: 1.15;
+  margin-bottom: 16px;
+}
+
+.auth-card h1 span {
+  color: #f0a28d;
+}
+
+.auth-description {
+  color: #bdaeb0;
+  line-height: 1.7;
+  margin-bottom: 32px;
+}
+
+.form-group {
+  margin-bottom: 20px;
+}
+
+.form-group label {
+  display: block;
+  color: #eee1e0;
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+
+.form-group input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 14px 16px;
+  border: 1px solid rgba(240, 162, 141, 0.18);
+  border-radius: 10px;
+  background: #211013;
+  color: #fff;
+  font-size: 15px;
+  outline: none;
+  transition: 0.2s ease;
+}
+
+.form-group input::placeholder {
+  color: #806e71;
+}
+
+.form-group input:focus {
+  border-color: #f0a28d;
+  box-shadow: 0 0 0 3px rgba(240, 162, 141, 0.08);
+}
+
+.auth-button {
+  width: 100%;
+  border: none;
+  border-radius: 10px;
+  padding: 15px;
+  margin-top: 8px;
+  background: #f0a28d;
+  color: #2b1114;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.auth-button:hover {
+  transform: translateY(-2px);
+  background: #f5b3a0;
+}
+
+.auth-switch {
+  text-align: center;
+  color: #a99a9c;
+  font-size: 14px;
+  margin-top: 25px;
+}
+
+.auth-switch button {
+  border: none;
+  background: none;
+  color: #f0a28d;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 0;
+}
+
+.back-button {
+  display: block;
+  margin: 24px auto 0;
+  border: none;
+  background: none;
+  color: #a99a9c;
+  cursor: pointer;
+  font-size: 14px;
+  transition: 0.2s ease;
+}
+
+.back-button:hover {
+  color: #f0a28d;
+}
+/* =====================================================
+   ROLE SELECTION PAGE
+   ===================================================== */
+
+.role-selection-page {
+  min-height: 100vh;
+  background: #170b0d;
+  color: #fff;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 60px 40px;
+  box-sizing: border-box;
+  position: relative;
+  overflow: hidden;
+}
+
+/* Background glow */
+
+.role-selection-page::before {
+  content: "";
+  position: absolute;
+  width: 550px;
+  height: 550px;
+  border-radius: 50%;
+  background: #8f3038;
+  opacity: 0.12;
+  filter: blur(120px);
+  top: -250px;
+  right: -150px;
+}
+
+.role-selection-page::after {
+  content: "";
+  position: absolute;
+  width: 450px;
+  height: 450px;
+  border-radius: 50%;
+  background: #f0a28d;
+  opacity: 0.07;
+  filter: blur(120px);
+  bottom: -220px;
+  left: -150px;
+}
+
+
+/* Main content */
+
+.role-selection-content {
+  width: 100%;
+  max-width: 1150px;
+  position: relative;
+  z-index: 1;
+  text-align: center;
+}
+
+
+/* Small heading */
+
+.role-selection-content .eyebrow {
+  margin-bottom: 14px;
+}
+
+
+/* Main heading */
+
+.role-selection-content h1 {
+  font-family: "Playfair Display", serif;
+  font-size: 52px;
+  line-height: 1.1;
+  font-weight: 500;
+  margin: 0;
+  color: #fff;
+}
+
+.role-selection-content h1 span {
+  color: #f0a28d;
+}
+
+
+/* Description */
+
+.role-selection-description {
+  color: #a9979a;
+  font-size: 15px;
+  line-height: 1.7;
+  margin: 18px auto 45px;
+}
+
+
+/* Role cards */
+
+.role-selection-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 18px;
+  width: 100%;
+}
+
+
+/* Individual card */
+
+.role-selection-card {
+  background: rgba(40, 17, 20, 0.85);
+  border: 1px solid rgba(240, 162, 141, 0.13);
+  border-radius: 18px;
+  padding: 32px 24px;
+  min-height: 280px;
+  box-sizing: border-box;
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+
+  cursor: pointer;
+
+  transition:
+    transform 0.25s ease,
+    border-color 0.25s ease,
+    background 0.25s ease,
+    box-shadow 0.25s ease;
+}
+
+
+/* Hover */
+
+.role-selection-card:hover {
+  transform: translateY(-8px);
+  border-color: rgba(240, 162, 141, 0.45);
+  background: rgba(55, 23, 27, 0.95);
+  box-shadow: 0 20px 45px rgba(0, 0, 0, 0.3);
+}
+
+
+/* Icon */
+
+.role-selection-icon {
+  width: 62px;
+  height: 62px;
+
+  border-radius: 16px;
+
+  background: rgba(240, 162, 141, 0.08);
+  border: 1px solid rgba(240, 162, 141, 0.15);
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  font-size: 25px;
+  margin-bottom: 22px;
+
+  transition: 0.25s ease;
+}
+
+.role-selection-card:hover .role-selection-icon {
+  background: rgba(240, 162, 141, 0.15);
+  border-color: rgba(240, 162, 141, 0.35);
+}
+
+
+/* Card title */
+
+.role-selection-card h2 {
+  font-family: "Playfair Display", serif;
+  font-size: 24px;
+  font-weight: 500;
+  margin: 0 0 12px;
+  color: #fff;
+}
+
+
+/* Card description */
+
+.role-selection-card p {
+  color: #9d8b8e;
+  font-size: 13px;
+  line-height: 1.65;
+  margin: 0;
+  max-width: 210px;
+}
+
+
+/* Continue button */
+
+.role-selection-card button {
+  margin-top: auto;
+  padding: 10px 18px;
+
+  border: 1px solid rgba(240, 162, 141, 0.25);
+  border-radius: 8px;
+
+  background: transparent;
+  color: #f0a28d;
+
+  font-size: 12px;
+  font-weight: 600;
+
+  cursor: pointer;
+
+  transition: 0.2s ease;
+}
+
+.role-selection-card:hover button {
+  background: #f0a28d;
+  color: #2b1114;
+  border-color: #f0a28d;
+}
+
+
+/* Back button */
+
+.role-selection-content .back-button {
+  margin-top: 35px;
+
+  border: none;
+  background: transparent;
+
+  color: #8f7d80;
+
+  font-size: 13px;
+  cursor: pointer;
+
+  transition: 0.2s ease;
+}
+
+.role-selection-content .back-button:hover {
+  color: #f0a28d;
+}
+
+
+/* =====================================================
+   RESPONSIVE
+   ===================================================== */
+
+@media (max-width: 1000px) {
+
+  .role-selection-grid {
+    grid-template-columns: repeat(2, 1fr);
   }
 
-  &::before {
-    left: 0;
-    border-left-color: var(--border);
+  .role-selection-content h1 {
+    font-size: 45px;
   }
-  &::after {
-    right: 0;
-    border-right-color: var(--border);
+}
+
+
+@media (max-width: 600px) {
+
+  .role-selection-page {
+    padding: 45px 20px;
+  }
+
+  .role-selection-content h1 {
+    font-size: 38px;
+  }
+
+  .role-selection-description {
+    margin-bottom: 30px;
+  }
+
+  .role-selection-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .role-selection-card {
+    min-height: 250px;
   }
 }
