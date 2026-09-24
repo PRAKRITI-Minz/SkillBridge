@@ -1,12 +1,18 @@
 import { Routes, Route, Navigate } from "react-router-dom";
 
-// Public pages
+// =========================================
+// PUBLIC / AUTH
+// =========================================
+
 import LandingPage from "../pages/public/LandingPage";
 import RoleSelection from "../pages/auth/RoleSelection";
 import Login from "../pages/auth/Login";
 import Signup from "../pages/auth/Signup";
 
-// Student pages
+// =========================================
+// STUDENT
+// =========================================
+
 import StudentDashboard from "../pages/student/StudentDashboard";
 import StudentProfile from "../pages/student/StudentProfile";
 import Skills from "../pages/student/Skills";
@@ -22,8 +28,26 @@ import DigitalPortfolio from "../pages/student/DigitalPortfolio";
 import MentorshipHub from "../pages/student/MentorshipHub";
 import LiveProjectWorkspace from "../pages/student/LiveProjectWorkspace";
 
-// Other portals
+// =========================================
+// INDUSTRY
+// =========================================
+
 import IndustryDashboard from "../pages/industry/IndustryDashboard";
+import IndustryProfile from "../pages/industry/IndustryProfile";
+import PostOpportunity from "../pages/industry/PostOpportunity";
+import ManageOpportunities from "../pages/industry/ManageOpportunities";
+import Applications from "../pages/industry/Applications";
+import CandidateMatching from "../pages/industry/CandidateMatching";
+import ApplicantComparison from "../pages/industry/ApplicantComparison";
+import TalentPool from "../pages/industry/TalentPool";
+import LearningPrograms from "../pages/industry/LearningPrograms";
+import IndustryChallenges from "../pages/industry/IndustryChallenges";
+import IndustrySettings from "../pages/industry/IndustrySettings";
+
+// =========================================
+// ACADEMIA
+// =========================================
+
 import AcademiaDashboard from "../pages/academia/AcademiaDashboard.jsx";
 
 import InstitutionDashboard from "../pages/institution/InstitutionDashboard";
@@ -40,19 +64,16 @@ function AppRoutes() {
   return (
     <Routes>
 
-      {/* ================= PUBLIC ================= */}
+      {/* =====================================
+          PUBLIC / AUTH
+          ===================================== */}
 
-      <Route
-        path="/"
-        element={<LandingPage />}
-      />
+      <Route path="/" element={<LandingPage />} />
 
       <Route
         path="/role-selection"
         element={<RoleSelection />}
       />
-
-      {/* ================= AUTH ================= */}
 
       <Route
         path="/login"
@@ -65,7 +86,9 @@ function AppRoutes() {
       />
 
 
-      {/* ================= STUDENT ================= */}
+      {/* =====================================
+          STUDENT PORTAL
+          ===================================== */}
 
       <Route
         path="/student/dashboard"
@@ -138,7 +161,9 @@ function AppRoutes() {
       />
 
 
-      {/* ================= OTHER PORTALS ================= */}
+      {/* =====================================
+          INDUSTRY PORTAL
+          ===================================== */}
 
       <Route
         path="/industry/dashboard"
@@ -146,9 +171,69 @@ function AppRoutes() {
       />
 
       <Route
+        path="/industry/profile"
+        element={<IndustryProfile />}
+      />
+
+      <Route
+        path="/industry/opportunities"
+        element={<PostOpportunity />}
+      />
+
+      <Route
+        path="/industry/manage-opportunities"
+        element={<ManageOpportunities />}
+      />
+
+      <Route
+        path="/industry/applications"
+        element={<Applications />}
+      />
+
+      <Route
+        path="/industry/candidates"
+        element={<CandidateMatching />}
+      />
+
+      <Route
+        path="/industry/candidates/compare"
+        element={<ApplicantComparison />}
+      />
+
+      <Route
+        path="/industry/talent-pool"
+        element={<TalentPool />}
+      />
+
+      <Route
+        path="/industry/learning"
+        element={<LearningPrograms />}
+      />
+
+      <Route
+        path="/industry/challenges"
+        element={<IndustryChallenges />}
+      />
+
+      <Route
+        path="/industry/settings"
+        element={<IndustrySettings />}
+      />
+
+
+      {/* =====================================
+          ACADEMIA PORTAL
+          ===================================== */}
+
+      <Route
         path="/academia/dashboard"
         element={<AcademiaDashboard />}
       />
+
+
+      {/* =====================================
+          INSTITUTION PORTAL
+          ===================================== */}
 
       <Route
         path="/institution/dashboard"
@@ -196,7 +281,9 @@ function AppRoutes() {
 />
 
 
-      {/* ================= UNKNOWN URL ================= */}
+      {/* =====================================
+          FALLBACK
+          ===================================== */}
 
       <Route
         path="*"
