@@ -49,6 +49,14 @@ import IndustrySettings from "../pages/industry/IndustrySettings";
 // =========================================
 
 import AcademiaDashboard from "../pages/academia/AcademiaDashboard.jsx";
+import AcademiaProfile from "../pages/academia/AcademiaProfile";
+import FacultyInternships from "../pages/academia/FacultyInternships";
+import IndustrialTraining from "../pages/academia/IndustrialTraining";
+import FDPTraining from "../pages/academia/FDPTraining";
+import ResearchProjects from "../pages/academia/ResearchProjects";
+import Consultancy from "../pages/academia/Consultancy";
+import Mentorship from "../pages/academia/Mentorship";
+import Collaboration from "../pages/academia/Collaboration";
 
 import InstitutionDashboard from "../pages/institution/InstitutionDashboard";
 import StudentAnalytics from "../pages/institution/StudentAnalytics";
@@ -229,7 +237,45 @@ function AppRoutes() {
         path="/academia/dashboard"
         element={<AcademiaDashboard />}
       />
+      <Route
+  path="/academia/profile"
+  element={<AcademiaProfile />}
+/>
 
+<Route
+  path="/academia/faculty-opportunities"
+  element={<FacultyInternships />}
+/>
+
+<Route
+  path="/academia/industrial-training"
+  element={<IndustrialTraining />}
+/>
+
+<Route
+  path="/academia/fdp-training"
+  element={<FDPTraining />}
+/>
+
+<Route
+  path="/academia/research"
+  element={<ResearchProjects />}
+/>
+
+<Route
+  path="/academia/consultancy"
+  element={<Consultancy />}
+/>
+
+<Route
+  path="/academia/mentorship"
+  element={<Mentorship />}
+/>
+
+<Route
+  path="/academia/collaboration"
+  element={<Collaboration />}
+/>
 
       {/* =====================================
           INSTITUTION PORTAL
