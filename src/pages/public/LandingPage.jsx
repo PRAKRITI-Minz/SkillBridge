@@ -21,9 +21,9 @@ function LandingPage() {
           <a href="#about">About</a>
           <a href="#features">Features</a>
           <Link to="/student/dashboard">For Students</Link>
-          <a href="#industry">For Industry</a>
-          <a href="#academia">For Academia</a>
-          <a href="#institution">For Institution</a>
+          <Link to="/industry/dashboard">For Industry</Link>
+          <Link to="/academia/dashboard">For Academia</Link>
+          <Link to="/institution/dashboard">For Institution</Link>
         </div>
 
         <button
