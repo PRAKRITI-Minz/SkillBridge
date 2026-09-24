@@ -1,10 +1,13 @@
 import { useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import "../../App.css";
-function LandingPage(){
-    const navigate = useNavigate();
-    return (
+
+function LandingPage() {
+  const navigate = useNavigate();
+
+  return (
     <div className="app">
-        
+
       {/* ================= NAVBAR ================= */}
 
       <nav className="navbar">
@@ -17,18 +20,18 @@ function LandingPage(){
           <a href="#home">Home</a>
           <a href="#about">About</a>
           <a href="#features">Features</a>
-          <a href="#students">For Students</a>
+          <Link to="/student/dashboard">For Students</Link>
           <a href="#industry">For Industry</a>
           <a href="#academia">For Academia</a>
           <a href="#institution">For Institution</a>
         </div>
 
         <button
-        className="nav-button"
-        onClick={() => navigate("/role-selection")}
->
-  Get Started
-</button>
+          className="nav-button"
+          onClick={() => navigate("/role-selection")}
+        >
+          Get Started
+        </button>
       </nav>
 
 
@@ -63,11 +66,11 @@ function LandingPage(){
           <div className="hero-buttons">
 
             <button
-  className="primary-button"
-  onClick={() => navigate("/role-selection")}
->
-  Get Started <span>→</span>
-</button>
+              className="primary-button"
+              onClick={() => navigate("/role-selection")}
+            >
+              Get Started <span>→</span>
+            </button>
 
             <button className="secondary-button">
               <span className="play">▶</span>
@@ -211,7 +214,11 @@ function LandingPage(){
               <span>Digital Portfolio</span>
             </div>
 
-            <button className="role-button">
+            {/* FIXED STUDENT BUTTON */}
+            <button
+              className="role-button"
+              onClick={() => navigate("/student/dashboard")}
+            >
               Explore as Student →
             </button>
 
@@ -758,4 +765,5 @@ function LandingPage(){
     </div>
   );
 }
+
 export default LandingPage;
