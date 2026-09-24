@@ -50,11 +50,15 @@ import IndustrySettings from "../pages/industry/IndustrySettings";
 
 import AcademiaDashboard from "../pages/academia/AcademiaDashboard.jsx";
 
-// =========================================
-// INSTITUTION
-// =========================================
-
 import InstitutionDashboard from "../pages/institution/InstitutionDashboard";
+import StudentAnalytics from "../pages/institution/StudentAnalytics";
+import SkillAnalytics from "../pages/institution/SkillAnalytics";
+import PlacementAnalytics from "../pages/institution/PlacementAnalytics";
+import InternshipAnalytics from "../pages/institution/InternshipAnalytics";
+import IndustryPartners from "../pages/institution/IndustryPartners";
+import SkillGapAnalysis from "../pages/institution/SkillGapAnalysis";
+import PlacementReadiness from "../pages/institution/PlacementReadiness";
+import Reports from "../pages/institution/Reports";
 
 function AppRoutes() {
   return (
@@ -235,6 +239,46 @@ function AppRoutes() {
         path="/institution/dashboard"
         element={<InstitutionDashboard />}
       />
+
+      <Route
+  path="/institution/students"
+  element={<StudentAnalytics />}
+/>
+
+<Route
+  path="/institution/skills"
+  element={<SkillAnalytics />}
+/>
+
+<Route
+  path="/institution/placements"
+  element={<PlacementAnalytics />}
+/>
+
+<Route
+  path="/institution/internships"
+  element={<InternshipAnalytics />}
+/>
+
+<Route
+  path="/institution/partners"
+  element={<IndustryPartners />}
+/>
+
+<Route
+  path="/institution/skill-gaps"
+  element={<SkillGapAnalysis />}
+/>
+
+<Route
+  path="/institution/readiness"
+  element={<PlacementReadiness />}
+/>
+
+<Route
+  path="/institution/reports"
+  element={<Reports />}
+/>
 
 
       {/* =====================================
