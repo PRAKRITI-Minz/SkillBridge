@@ -1,11 +1,28 @@
 import { Routes, Route, Navigate } from "react-router-dom";
 
+// Public pages
 import LandingPage from "../pages/public/LandingPage";
 import RoleSelection from "../pages/auth/RoleSelection";
 import Login from "../pages/auth/Login";
 import Signup from "../pages/auth/Signup";
 
+// Student pages
 import StudentDashboard from "../pages/student/StudentDashboard";
+import StudentProfile from "../pages/student/StudentProfile";
+import Skills from "../pages/student/Skills";
+import SkillAssessment from "../pages/student/SkillAssessment";
+import SkillProfile from "../pages/student/SkillProfile";
+import CareerPath from "../pages/student/CareerPath";
+import LearningRoadmap from "../pages/student/LearningRoadmap";
+import Recommendations from "../pages/student/Recommendations";
+import MatchExplanation from "../pages/student/MatchExplanation";
+import ApplicationTracker from "../pages/student/ApplicationTracker";
+import ResumeBuilder from "../pages/student/ResumeBuilder";
+import DigitalPortfolio from "../pages/student/DigitalPortfolio";
+import MentorshipHub from "../pages/student/MentorshipHub";
+import LiveProjectWorkspace from "../pages/student/LiveProjectWorkspace";
+
+// Other portals
 import IndustryDashboard from "../pages/industry/IndustryDashboard";
 import AcademiaDashboard from "../pages/academia/AcademiaDashboard.jsx";
 import InstitutionDashboard from "../pages/institution/InstitutionDashboard";
@@ -14,39 +31,124 @@ function AppRoutes() {
   return (
     <Routes>
 
-      {/* Public */}
-      <Route path="/" element={<LandingPage />} />
-      <Route path="/role-selection" element={<RoleSelection />} />
+      {/* ================= PUBLIC ================= */}
 
-      {/* Authentication */}
-      <Route path="/login" element={<Login />} />
-      <Route path="/signup" element={<Signup />} />
+      <Route
+        path="/"
+        element={<LandingPage />}
+      />
 
-      {/* Student */}
+      <Route
+        path="/role-selection"
+        element={<RoleSelection />}
+      />
+
+      {/* ================= AUTH ================= */}
+
+      <Route
+        path="/login"
+        element={<Login />}
+      />
+
+      <Route
+        path="/signup"
+        element={<Signup />}
+      />
+
+
+      {/* ================= STUDENT ================= */}
+
       <Route
         path="/student/dashboard"
         element={<StudentDashboard />}
       />
 
-      {/* Industry */}
+      <Route
+        path="/student/profile"
+        element={<StudentProfile />}
+      />
+
+      <Route
+        path="/student/skills"
+        element={<Skills />}
+      />
+
+      <Route
+        path="/student/skill-assessment"
+        element={<SkillAssessment />}
+      />
+
+      <Route
+        path="/student/skill-profile"
+        element={<SkillProfile />}
+      />
+
+      <Route
+        path="/student/career"
+        element={<CareerPath />}
+      />
+
+      <Route
+        path="/student/learning"
+        element={<LearningRoadmap />}
+      />
+
+      <Route
+        path="/student/opportunities"
+        element={<Recommendations />}
+      />
+
+      <Route
+        path="/student/match-explanation"
+        element={<MatchExplanation />}
+      />
+
+      <Route
+        path="/student/applications"
+        element={<ApplicationTracker />}
+      />
+
+      <Route
+        path="/student/resume"
+        element={<ResumeBuilder />}
+      />
+
+      <Route
+        path="/student/portfolio"
+        element={<DigitalPortfolio />}
+      />
+
+      <Route
+        path="/student/mentorship"
+        element={<MentorshipHub />}
+      />
+
+      <Route
+        path="/student/live-projects"
+        element={<LiveProjectWorkspace />}
+      />
+
+
+      {/* ================= OTHER PORTALS ================= */}
+
       <Route
         path="/industry/dashboard"
         element={<IndustryDashboard />}
       />
 
-      {/* Academia */}
       <Route
         path="/academia/dashboard"
         element={<AcademiaDashboard />}
       />
 
-      {/* Institution */}
       <Route
         path="/institution/dashboard"
         element={<InstitutionDashboard />}
       />
 
-      {/* Unknown URL */}
+
+      {/* ================= UNKNOWN URL ================= */}
+
       <Route
         path="*"
         element={<Navigate to="/" replace />}
