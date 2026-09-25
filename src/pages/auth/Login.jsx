@@ -1,4 +1,5 @@
 import { useLocation, useNavigate } from "react-router-dom";
+import { useState } from "react";
 import "../../App.css";
 
 function Login() {
@@ -7,12 +8,54 @@ function Login() {
 
   const role = location.state?.role || "Student";
 
-  const handleLogin = (e) => {
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+
+  const handleLogin = async (e) => {
     e.preventDefault();
 
-    // Temporary navigation.
-    // Real authentication will be connected later.
-    navigate(`/${role.toLowerCase()}/dashboard`);
+    setLoading(true);
+    setError("");
+
+    try {
+      const response = await fetch(
+        "http://localhost:5000/api/auth/login",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            email,
+            password,
+          }),
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || "Login failed.");
+      }
+
+      // Save JWT token
+      localStorage.setItem("token", data.token);
+
+      // Save basic user information
+      localStorage.setItem("user", JSON.stringify(data.user));
+
+      // Use the role returned by the backend
+      navigate(`/${data.user.role.toLowerCase()}/dashboard`);
+
+    } catch (err) {
+      console.error("Login error:", err);
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -39,33 +82,53 @@ function Login() {
 
           <div className="form-group">
             <label>Email</label>
+
             <input
               type="email"
               placeholder="Enter your email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
               required
             />
           </div>
 
           <div className="form-group">
             <label>Password</label>
+
             <input
               type="password"
               placeholder="Enter your password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
               required
             />
           </div>
 
-          <button type="submit" className="auth-button">
-            Login →
+          {error && (
+            <p className="auth-error">
+              {error}
+            </p>
+          )}
+
+          <button
+            type="submit"
+            className="auth-button"
+            disabled={loading}
+          >
+            {loading ? "Logging in..." : "Login →"}
           </button>
 
         </form>
 
         <p className="auth-switch">
           Don't have an account?{" "}
-          <button onClick={() => navigate("/signup", {
-            state: { role },
-          })}>
+          <button
+            onClick={() =>
+              navigate("/signup", {
+                state: { role },
+              })
+            }
+          >
             Create account
           </button>
         </p>

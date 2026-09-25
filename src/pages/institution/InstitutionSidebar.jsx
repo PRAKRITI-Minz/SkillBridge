@@ -90,12 +90,16 @@ function InstitutionSidebar() {
       </nav>
 
       <button
-        type="button"
-        className="institution-logout"
-        onClick={() => navigate("/")}
-      >
-        ← Logout
-      </button>
+  type="button"
+  className="institution-logout"
+  onClick={() => {
+    localStorage.removeItem("token");
+    localStorage.removeItem("user");
+    navigate("/");
+  }}
+>
+  ← Logout
+</button>
     </aside>
   );
 }

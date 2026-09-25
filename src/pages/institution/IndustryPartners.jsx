@@ -1,6 +1,47 @@
+import { useEffect, useState } from "react";
 import InstitutionSidebar from "./InstitutionSidebar";
 
 function IndustryPartners() {
+  const [partners, setPartners] = useState([]);
+const [loading, setLoading] = useState(true);
+const [error, setError] = useState("");
+const [openOpportunities, setOpenOpportunities] = useState(0);
+
+useEffect(() => {
+  const fetchPartners = async () => {
+    try {
+      const token = localStorage.getItem("token");
+
+      const response = await fetch(
+        "http://localhost:5000/api/dashboard/institution/partners",
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(
+          data.message || "Failed to fetch industry partners."
+        );
+      }
+
+      setPartners(data.partners);
+
+
+    } catch (err) {
+      console.error("Partners error:", err);
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  fetchPartners();
+}, []);
   return (
     <div className="institution-page">
       <InstitutionSidebar />
@@ -31,8 +72,10 @@ function IndustryPartners() {
             <span className="stat-icon">◆</span>
             <div>
               <p>Total Partners</p>
-              <h2>86</h2>
-              <small>Registered industry partners</small>
+              <h2>
+  {loading ? "..." : partners.length}
+</h2>
+<small>Registered industry partners</small>
             </div>
           </div>
 
@@ -40,8 +83,10 @@ function IndustryPartners() {
             <span className="stat-icon">◇</span>
             <div>
               <p>Active Collaborations</p>
-              <h2>64</h2>
-              <small>Currently active</small>
+              <h2>
+  {loading ? "..." : partners.length}
+</h2>
+<small>Currently active partners</small>
             </div>
           </div>
 
@@ -50,7 +95,7 @@ function IndustryPartners() {
             <div>
               <p>Open Opportunities</p>
               <h2>184</h2>
-              <small>Internships and jobs</small>
+<small>Internships and jobs</small>
             </div>
           </div>
 
@@ -72,64 +117,41 @@ function IndustryPartners() {
               <h2>Active Industry Partners</h2>
             </div>
 
-            <button className="view-button">
-              View All Partners →
-            </button>
+            <button
+  className="view-button"
+  onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+>
+  View All Partners →
+</button>
           </div>
 
-          <div className="partner-list">
-            <div className="partner-row">
-              <div className="partner-logo">T</div>
+          {error && <div className="dashboard-error">{error}</div>}
 
-              <div>
-                <strong>TechNova Solutions</strong>
-                <span>
-                  Internships · Placements · Projects · Training
-                </span>
-              </div>
+<div className="partner-list">
+  {loading ? (
+    <p>Loading industry partners...</p>
+  ) : partners.length === 0 ? (
+    <p>No industry partners registered yet.</p>
+  ) : (
+    partners.map((partner) => (
+      <div className="partner-row" key={partner._id}>
+        <div className="partner-logo">
+          {partner.name?.charAt(0).toUpperCase()}
+        </div>
 
-              <small>Active</small>
-            </div>
+        <div>
+          <strong>{partner.name}</strong>
 
-            <div className="partner-row">
-              <div className="partner-logo">I</div>
+          <span>
+            {partner.institution || "Industry Partner"}
+          </span>
+        </div>
 
-              <div>
-                <strong>InnovateX Labs</strong>
-                <span>
-                  Research · Mentorship · Innovation Challenges
-                </span>
-              </div>
-
-              <small>Active</small>
-            </div>
-
-            <div className="partner-row">
-              <div className="partner-logo">D</div>
-
-              <div>
-                <strong>DataSphere Technologies</strong>
-                <span>
-                  Training · Internships · Recruitment
-                </span>
-              </div>
-
-              <small>Active</small>
-            </div>
-
-            <div className="partner-row">
-              <div className="partner-logo">C</div>
-
-              <div>
-                <strong>CloudSphere Technologies</strong>
-                <span>
-                  Cloud Training · Certifications · Hiring
-                </span>
-              </div>
-
-              <small>Active</small>
-            </div>
-          </div>
+        <small>Active</small>
+      </div>
+    ))
+  )}
+</div>
         </section>
 
         {/* Collaboration Overview */}
@@ -185,24 +207,24 @@ function IndustryPartners() {
 
             <div className="gap-list">
               <div className="gap-row">
-                <span>Internships</span>
-                <strong>112</strong>
-              </div>
+  <span>Internships</span>
+  <strong>{loading ? "..." : openOpportunities}</strong>
+</div>
 
-              <div className="gap-row">
-                <span>Full-time Jobs</span>
-                <strong>48</strong>
-              </div>
+<div className="gap-row">
+  <span>Full-time Jobs</span>
+  <strong>—</strong>
+</div>
 
-              <div className="gap-row">
-                <span>Live Projects</span>
-                <strong>14</strong>
-              </div>
+<div className="gap-row">
+  <span>Live Projects</span>
+  <strong>—</strong>
+</div>
 
-              <div className="gap-row">
-                <span>Training Programs</span>
-                <strong>10</strong>
-              </div>
+<div className="gap-row">
+  <span>Training Programs</span>
+  <strong>—</strong>
+</div>
             </div>
           </div>
         </section>
@@ -221,62 +243,28 @@ function IndustryPartners() {
           </div>
 
           <div className="skill-progress-list">
-            <div className="skill-progress-item">
-              <div>
-                <span>TechNova Solutions</span>
-                <strong>92%</strong>
-              </div>
+  {loading ? (
+    <p>Loading partner performance...</p>
+  ) : partners.length === 0 ? (
+    <p>No partner data available.</p>
+  ) : (
+    partners.map((partner) => (
+      <div className="skill-progress-item" key={partner._id}>
+        <div>
+          <span>{partner.name}</span>
+          <strong>Active</strong>
+        </div>
 
-              <div className="progress-track">
-                <div
-                  className="progress-fill"
-                  style={{ width: "92%" }}
-                ></div>
-              </div>
-            </div>
-
-            <div className="skill-progress-item">
-              <div>
-                <span>InnovateX Labs</span>
-                <strong>84%</strong>
-              </div>
-
-              <div className="progress-track">
-                <div
-                  className="progress-fill"
-                  style={{ width: "84%" }}
-                ></div>
-              </div>
-            </div>
-
-            <div className="skill-progress-item">
-              <div>
-                <span>DataSphere Technologies</span>
-                <strong>78%</strong>
-              </div>
-
-              <div className="progress-track">
-                <div
-                  className="progress-fill"
-                  style={{ width: "78%" }}
-                ></div>
-              </div>
-            </div>
-
-            <div className="skill-progress-item">
-              <div>
-                <span>CloudSphere Technologies</span>
-                <strong>71%</strong>
-              </div>
-
-              <div className="progress-track">
-                <div
-                  className="progress-fill"
-                  style={{ width: "71%" }}
-                ></div>
-              </div>
-            </div>
-          </div>
+        <div className="progress-track">
+          <div
+            className="progress-fill"
+            style={{ width: "100%" }}
+          ></div>
+        </div>
+      </div>
+    ))
+  )}
+</div>
         </section>
 
         {/* Recent Activity */}

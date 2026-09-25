@@ -1,7 +1,182 @@
+import { useEffect, useState } from "react";
 import AcademiaSidebar from "./AcademiaSidebar";
 import "./AcademiaDashboard.css";
 
 function AcademiaDashboard() {
+  const [user, setUser] = useState(null);
+  const [opportunities, setOpportunities] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  const token = localStorage.getItem("token");
+
+  useEffect(() => {
+    const fetchDashboardData = async () => {
+      try {
+        const [userResponse, opportunityResponse] =
+          await Promise.all([
+            fetch("http://localhost:5000/api/users/me", {
+              headers: {
+                Authorization: `Bearer ${token}`,
+              },
+            }),
+
+            fetch("http://localhost:5000/api/opportunities", {
+              headers: {
+                Authorization: `Bearer ${token}`,
+              },
+            }),
+          ]);
+
+        const userData = await userResponse.json();
+        const opportunityData =
+          await opportunityResponse.json();
+
+        if (userResponse.ok) {
+          setUser(userData.user || userData);
+        }
+
+        if (opportunityResponse.ok) {
+          setOpportunities(
+            Array.isArray(opportunityData)
+              ? opportunityData
+              : opportunityData.opportunities || []
+          );
+        }
+      } catch (error) {
+        console.error(
+          "Academia dashboard error:",
+          error
+        );
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    if (token) {
+      fetchDashboardData();
+    } else {
+      setLoading(false);
+    }
+  }, [token]);
+
+  const academiaTypes = [
+    "Faculty Internship",
+    "Industrial Training",
+    "FDP",
+    "Research",
+    "Consultancy",
+    "Live Project",
+  ];
+
+  const academiaOpportunities =
+    opportunities.filter((opportunity) =>
+      academiaTypes.includes(opportunity.type)
+    );
+
+  const facultyInternships =
+    academiaOpportunities.filter(
+      (opportunity) =>
+        opportunity.type === "Faculty Internship"
+    );
+
+  const industrialTraining =
+    academiaOpportunities.filter(
+      (opportunity) =>
+        opportunity.type === "Industrial Training"
+    );
+
+  const fdpPrograms =
+    academiaOpportunities.filter(
+      (opportunity) =>
+        opportunity.type === "FDP"
+    );
+
+  const researchProjects =
+    academiaOpportunities.filter(
+      (opportunity) =>
+        opportunity.type === "Research"
+    );
+
+  const consultancy =
+    academiaOpportunities.filter(
+      (opportunity) =>
+        opportunity.type === "Consultancy"
+    );
+
+  const liveProjects =
+    academiaOpportunities.filter(
+      (opportunity) =>
+        opportunity.type === "Live Project"
+    );
+
+  const activeOpportunities =
+    academiaOpportunities.filter(
+      (opportunity) =>
+        opportunity.status === "Open"
+    ).length;
+
+  const firstName =
+    user?.name?.split(" ")[0] || "Faculty";
+
+  const initials =
+    user?.name
+      ?.split(" ")
+      .map((name) => name[0])
+      .join("")
+      .slice(0, 2)
+      .toUpperCase() || "FA";
+
+  const getIcon = (index) => {
+    const icons = ["◇", "◆", "◈", "♢"];
+    return icons[index % icons.length];
+  };
+
+  const formatDate = (date) => {
+    if (!date) return "No deadline";
+
+    return new Date(date).toLocaleDateString(
+      "en-IN",
+      {
+        day: "2-digit",
+        month: "short",
+      }
+    );
+  };
+
+  const getStatus = (opportunity) => {
+    if (opportunity.status === "Closed") {
+      return "Closed";
+    }
+
+    if (
+      opportunity.deadline &&
+      new Date(opportunity.deadline) < new Date()
+    ) {
+      return "Closed";
+    }
+
+    return "Open";
+  };
+
+  if (loading) {
+    return (
+      <div className="academia-page">
+        <AcademiaSidebar />
+
+        <main className="academia-main">
+          <div
+            style={{
+              padding: "40px",
+              fontSize: "18px",
+            }}
+          >
+            Loading dashboard...
+          </div>
+        </main>
+      </div>
+    );
+  }
+
   return (
     <div className="academia-page">
 
@@ -9,194 +184,369 @@ function AcademiaDashboard() {
 
       <main className="academia-main">
 
-        {/* Header */}
+        {/* ================= HEADER ================= */}
+
         <header className="academia-header">
+
           <div>
+
             <p className="academia-eyebrow">
               ACADEMIA PORTAL
             </p>
 
             <h1>
-              Welcome back, <span>Dr. Sharma</span>
+              Welcome back,{" "}
+              <span>{firstName}</span>
             </h1>
 
             <p className="academia-header-text">
-              Manage faculty opportunities, industry collaborations,
-              research and professional development.
+              Manage faculty opportunities, industry
+              collaborations, research and professional
+              development.
             </p>
+
           </div>
 
+
           <div className="academia-profile">
+
             <div className="academia-avatar">
-              DS
+              {initials}
             </div>
 
             <div>
-              <strong>Dr. Sharma</strong>
-              <span>Faculty Member</span>
+
+              <strong>
+                {user?.name || "Faculty Member"}
+              </strong>
+
+              <span>
+                {user?.department ||
+                  "Faculty Member"}
+              </span>
+
             </div>
+
           </div>
+
         </header>
 
 
-        {/* Stats */}
+        {/* ================= STATS ================= */}
+
         <section className="academia-stats">
 
           <div className="academia-stat-card">
-            <div className="academia-stat-icon">◇</div>
+
+            <div className="academia-stat-icon">
+              ◇
+            </div>
 
             <div>
-              <span>Active Opportunities</span>
-              <strong>18</strong>
-              <small>+4 this month</small>
+
+              <span>
+                Active Opportunities
+              </span>
+
+              <strong>
+                {activeOpportunities}
+              </strong>
+
+              <small>
+                Currently open
+              </small>
+
             </div>
+
           </div>
 
+
           <div className="academia-stat-card">
-            <div className="academia-stat-icon">◆</div>
+
+            <div className="academia-stat-icon">
+              ◆
+            </div>
 
             <div>
-              <span>Industry Collaborations</span>
-              <strong>12</strong>
-              <small>3 new partnerships</small>
+
+              <span>
+                Faculty Internships
+              </span>
+
+              <strong>
+                {facultyInternships.length}
+              </strong>
+
+              <small>
+                Industry opportunities
+              </small>
+
             </div>
+
           </div>
 
+
           <div className="academia-stat-card">
-            <div className="academia-stat-icon">◈</div>
+
+            <div className="academia-stat-icon">
+              ◈
+            </div>
 
             <div>
-              <span>Research Projects</span>
-              <strong>08</strong>
-              <small>2 ongoing projects</small>
+
+              <span>
+                Research Projects
+              </span>
+
+              <strong>
+                {researchProjects.length}
+              </strong>
+
+              <small>
+                Research opportunities
+              </small>
+
             </div>
+
           </div>
 
+
           <div className="academia-stat-card">
-            <div className="academia-stat-icon">♢</div>
+
+            <div className="academia-stat-icon">
+              ♢
+            </div>
 
             <div>
-              <span>Faculty Programs</span>
-              <strong>06</strong>
-              <small>4 upcoming</small>
+
+              <span>
+                Faculty Programs
+              </span>
+
+              <strong>
+                {fdpPrograms.length}
+              </strong>
+
+              <small>
+                FDP opportunities
+              </small>
+
             </div>
+
           </div>
 
         </section>
 
 
-        {/* Main Grid */}
+        {/* ================= MAIN GRID ================= */}
+
         <section className="academia-dashboard-grid">
 
-          {/* Faculty Opportunities */}
+
+          {/* ================= FACULTY OPPORTUNITIES ================= */}
+
           <div className="academia-card academia-opportunities-card">
 
             <div className="academia-card-header">
+
               <div>
+
                 <p className="academia-card-label">
                   OPPORTUNITIES
                 </p>
 
-                <h2>Faculty Opportunities</h2>
+                <h2>
+                  Faculty Opportunities
+                </h2>
+
               </div>
 
-              <button className="academia-text-button">
+              <button
+                className="academia-text-button"
+                onClick={() =>
+                  (window.location.href =
+                    "/academia/faculty-opportunities")
+                }
+              >
                 View all →
               </button>
+
             </div>
+
 
             <div className="academia-opportunity-list">
 
-              <div className="academia-opportunity-item">
-                <div className="academia-item-icon">◇</div>
+              {academiaOpportunities
+                .slice(0, 3)
+                .map((opportunity, index) => (
 
-                <div className="academia-item-content">
-                  <h3>Industry Faculty Internship</h3>
-                  <p>TechNova Solutions</p>
-                  <span>4 weeks • Remote</span>
+                  <div
+                    className="academia-opportunity-item"
+                    key={opportunity._id}
+                  >
+
+                    <div className="academia-item-icon">
+                      {getIcon(index)}
+                    </div>
+
+
+                    <div className="academia-item-content">
+
+                      <h3>
+                        {opportunity.title}
+                      </h3>
+
+                      <p>
+                        {opportunity.organization}
+                      </p>
+
+                      <span>
+                        {opportunity.duration ||
+                          "Flexible duration"}
+                        {" • "}
+                        {opportunity.mode ||
+                          "Online"}
+
+                        {opportunity.location
+                          ? ` • ${opportunity.location}`
+                          : ""}
+                      </span>
+
+                    </div>
+
+
+                    <span
+                      className={`academia-status ${
+                        getStatus(opportunity) ===
+                        "Open"
+                          ? "active"
+                          : "upcoming"
+                      }`}
+                    >
+                      {getStatus(opportunity)}
+                    </span>
+
+                  </div>
+
+                ))}
+
+
+              {academiaOpportunities.length === 0 && (
+
+                <div className="academia-opportunity-item">
+
+                  <div className="academia-item-content">
+
+                    <h3>
+                      No opportunities available
+                    </h3>
+
+                    <p>
+                      Industry opportunities for
+                      academia will appear here.
+                    </p>
+
+                  </div>
+
                 </div>
 
-                <span className="academia-status active">
-                  Open
-                </span>
-              </div>
-
-              <div className="academia-opportunity-item">
-                <div className="academia-item-icon">◆</div>
-
-                <div className="academia-item-content">
-                  <h3>Industrial Training Program</h3>
-                  <p>Infosys</p>
-                  <span>2 weeks • Bengaluru</span>
-                </div>
-
-                <span className="academia-status active">
-                  Open
-                </span>
-              </div>
-
-              <div className="academia-opportunity-item">
-                <div className="academia-item-icon">◈</div>
-
-                <div className="academia-item-content">
-                  <h3>Faculty Development Program</h3>
-                  <p>Microsoft Learn</p>
-                  <span>5 days • Online</span>
-                </div>
-
-                <span className="academia-status upcoming">
-                  Upcoming
-                </span>
-              </div>
+              )}
 
             </div>
+
           </div>
 
 
-          {/* Collaboration */}
+          {/* ================= INDUSTRY ENGAGEMENT ================= */}
+
           <div className="academia-card">
 
             <div className="academia-card-header">
+
               <div>
+
                 <p className="academia-card-label">
-                  COLLABORATION
+                  INDUSTRY ENGAGEMENT
                 </p>
 
-                <h2>Industry Engagement</h2>
+                <h2>
+                  Collaboration Opportunities
+                </h2>
+
               </div>
 
-              <button className="academia-text-button">
+              <button
+                className="academia-text-button"
+                onClick={() =>
+                  (window.location.href =
+                    "/academia/collaboration")
+                }
+              >
                 Explore →
               </button>
+
             </div>
+
 
             <div className="academia-collaboration-list">
 
               <div className="academia-collaboration-item">
+
                 <div>
-                  <strong>Guest Lecture</strong>
-                  <span>Amazon Web Services</span>
+                  <strong>
+                    Industrial Training
+                  </strong>
+
+                  <span>
+                    {industrialTraining.length}{" "}
+                    available
+                  </span>
                 </div>
 
-                <b>Sep 28</b>
+                <b>
+                  {industrialTraining.length}
+                </b>
+
               </div>
 
+
               <div className="academia-collaboration-item">
+
                 <div>
-                  <strong>Innovation Workshop</strong>
-                  <span>Wipro</span>
+                  <strong>
+                    Live Industry Projects
+                  </strong>
+
+                  <span>
+                    {liveProjects.length}{" "}
+                    available
+                  </span>
                 </div>
 
-                <b>Oct 04</b>
+                <b>
+                  {liveProjects.length}
+                </b>
+
               </div>
 
+
               <div className="academia-collaboration-item">
+
                 <div>
-                  <strong>Live Industry Project</strong>
-                  <span>TCS</span>
+                  <strong>
+                    Consultancy
+                  </strong>
+
+                  <span>
+                    {consultancy.length}{" "}
+                    opportunities
+                  </span>
                 </div>
 
-                <b>Oct 12</b>
+                <b>
+                  {consultancy.length}
+                </b>
+
               </div>
 
             </div>
@@ -204,126 +554,210 @@ function AcademiaDashboard() {
           </div>
 
 
-          {/* Research */}
+          {/* ================= RESEARCH ================= */}
+
           <div className="academia-card">
 
             <div className="academia-card-header">
+
               <div>
+
                 <p className="academia-card-label">
                   RESEARCH
                 </p>
 
-                <h2>Research Overview</h2>
+                <h2>
+                  Research Overview
+                </h2>
+
               </div>
 
-              <button className="academia-text-button">
+              <button
+                className="academia-text-button"
+                onClick={() =>
+                  (window.location.href =
+                    "/academia/research")
+                }
+              >
                 View projects →
               </button>
+
             </div>
+
 
             <div className="academia-research-content">
 
-              <div className="academia-progress-row">
-                <div>
-                  <span>AI & Machine Learning</span>
-                  <strong>72%</strong>
-                </div>
+              {researchProjects.length === 0 ? (
 
-                <div className="academia-progress">
-                  <div
-                    className="academia-progress-fill"
-                    style={{ width: "72%" }}
-                  />
-                </div>
-              </div>
+                <p>
+                  No research opportunities have
+                  been posted yet.
+                </p>
 
-              <div className="academia-progress-row">
-                <div>
-                  <span>Healthcare Technology</span>
-                  <strong>58%</strong>
-                </div>
+              ) : (
 
-                <div className="academia-progress">
-                  <div
-                    className="academia-progress-fill"
-                    style={{ width: "58%" }}
-                  />
-                </div>
-              </div>
+                researchProjects
+                  .slice(0, 3)
+                  .map((project, index) => {
 
-              <div className="academia-progress-row">
-                <div>
-                  <span>Data Science</span>
-                  <strong>46%</strong>
-                </div>
+                    const percentage =
+                      Math.min(
+                        100,
+                        40 + index * 20
+                      );
 
-                <div className="academia-progress">
-                  <div
-                    className="academia-progress-fill"
-                    style={{ width: "46%" }}
-                  />
-                </div>
-              </div>
+                    return (
+                      <div
+                        className="academia-progress-row"
+                        key={project._id}
+                      >
+
+                        <div>
+
+                          <span>
+                            {project.title}
+                          </span>
+
+                          <strong>
+                            {percentage}%
+                          </strong>
+
+                        </div>
+
+                        <div className="academia-progress">
+
+                          <div
+                            className="academia-progress-fill"
+                            style={{
+                              width: `${percentage}%`,
+                            }}
+                          />
+
+                        </div>
+
+                      </div>
+                    );
+                  })
+
+              )}
 
             </div>
 
           </div>
 
 
-          {/* Professional Development */}
+          {/* ================= PROFESSIONAL DEVELOPMENT ================= */}
+
           <div className="academia-card">
 
             <div className="academia-card-header">
+
               <div>
+
                 <p className="academia-card-label">
                   PROFESSIONAL DEVELOPMENT
                 </p>
 
-                <h2>Upcoming Programs</h2>
+                <h2>
+                  Upcoming Programs
+                </h2>
+
               </div>
 
-              <button className="academia-text-button">
+              <button
+                className="academia-text-button"
+                onClick={() =>
+                  (window.location.href =
+                    "/academia/fdp-training")
+                }
+              >
                 View all →
               </button>
+
             </div>
+
 
             <div className="academia-program-list">
 
-              <div className="academia-program-item">
-                <div className="academia-program-date">
-                  <strong>05</strong>
-                  <span>OCT</span>
-                </div>
+              {[
+                ...fdpPrograms,
+                ...industrialTraining,
+              ]
+                .slice(0, 3)
+                .map((program) => {
 
-                <div>
-                  <h3>AI in Healthcare</h3>
-                  <p>Faculty Development Program</p>
-                </div>
-              </div>
+                  return (
+                    <div
+                      className="academia-program-item"
+                      key={program._id}
+                    >
 
-              <div className="academia-program-item">
-                <div className="academia-program-date">
-                  <strong>14</strong>
-                  <span>OCT</span>
-                </div>
+                      <div className="academia-program-date">
 
-                <div>
-                  <h3>Industry 4.0 Technologies</h3>
-                  <p>Industrial Training</p>
-                </div>
-              </div>
+                        <strong>
+                          {program.deadline
+                            ? new Date(
+                                program.deadline
+                              ).getDate()
+                            : "--"}
+                        </strong>
 
-              <div className="academia-program-item">
-                <div className="academia-program-date">
-                  <strong>22</strong>
-                  <span>OCT</span>
-                </div>
+                        <span>
+                          {program.deadline
+                            ? new Date(
+                                program.deadline
+                              )
+                                .toLocaleDateString(
+                                  "en-IN",
+                                  {
+                                    month: "short",
+                                  }
+                                )
+                                .toUpperCase()
+                            : "---"}
+                        </span>
 
-                <div>
-                  <h3>Research Collaboration Meet</h3>
-                  <p>Industry–Academia Workshop</p>
-                </div>
-              </div>
+                      </div>
+
+
+                      <div>
+
+                        <h3>
+                          {program.title}
+                        </h3>
+
+                        <p>
+                          {program.type}
+                        </p>
+
+                      </div>
+
+                    </div>
+                  );
+                })}
+
+
+              {fdpPrograms.length === 0 &&
+                industrialTraining.length === 0 && (
+
+                  <div className="academia-program-item">
+
+                    <div>
+
+                      <h3>
+                        No programs available
+                      </h3>
+
+                      <p>
+                        New FDP and training programs
+                        will appear here.
+                      </p>
+
+                    </div>
+
+                  </div>
+
+                )}
 
             </div>
 
@@ -332,83 +766,129 @@ function AcademiaDashboard() {
         </section>
 
 
-        {/* Bottom Section */}
+        {/* ================= BOTTOM SECTION ================= */}
+
         <section className="academia-bottom-grid">
+
+
+          {/* Recent activity */}
 
           <div className="academia-card">
 
             <div className="academia-card-header">
+
               <div>
+
                 <p className="academia-card-label">
                   RECENT ACTIVITY
                 </p>
 
-                <h2>Latest Updates</h2>
+                <h2>
+                  Latest Opportunities
+                </h2>
+
               </div>
+
             </div>
+
 
             <div className="academia-activity-list">
 
-              <div className="academia-activity">
-                <span className="academia-activity-dot" />
-                <div>
-                  <strong>
-                    New faculty internship opportunity
-                  </strong>
-                  <p>
-                    TechNova Solutions posted a new opportunity.
-                  </p>
-                  <small>2 hours ago</small>
-                </div>
-              </div>
+              {academiaOpportunities
+                .slice(0, 3)
+                .map((opportunity) => (
 
-              <div className="academia-activity">
-                <span className="academia-activity-dot" />
-                <div>
-                  <strong>
-                    Research collaboration approved
-                  </strong>
-                  <p>
-                    Your collaboration proposal was accepted.
-                  </p>
-                  <small>Yesterday</small>
-                </div>
-              </div>
+                  <div
+                    className="academia-activity"
+                    key={opportunity._id}
+                  >
 
-              <div className="academia-activity">
-                <span className="academia-activity-dot" />
-                <div>
-                  <strong>
-                    FDP registration opened
-                  </strong>
-                  <p>
-                    Registration is now open for the upcoming FDP.
-                  </p>
-                  <small>2 days ago</small>
+                    <span className="academia-activity-dot" />
+
+                    <div>
+
+                      <strong>
+                        {opportunity.title}
+                      </strong>
+
+                      <p>
+                        {opportunity.organization}{" "}
+                        posted a{" "}
+                        {opportunity.type?.toLowerCase()}{" "}
+                        opportunity.
+                      </p>
+
+                      <small>
+                        {opportunity.createdAt
+                          ? new Date(
+                              opportunity.createdAt
+                            ).toLocaleDateString(
+                              "en-IN"
+                            )
+                          : "Recently"}
+                      </small>
+
+                    </div>
+
+                  </div>
+
+                ))}
+
+
+              {academiaOpportunities.length === 0 && (
+
+                <div className="academia-activity">
+
+                  <span className="academia-activity-dot" />
+
+                  <div>
+
+                    <strong>
+                      No recent activity
+                    </strong>
+
+                    <p>
+                      New industry opportunities
+                      will appear here.
+                    </p>
+
+                  </div>
+
                 </div>
-              </div>
+
+              )}
 
             </div>
 
           </div>
 
 
+          {/* Impact */}
+
           <div className="academia-card academia-impact-card">
 
             <p className="academia-card-label">
-              COLLABORATION IMPACT
+              ACADEMIA × INDUSTRY
             </p>
 
             <h2>
-              Connecting faculty expertise with industry needs.
+              Connecting faculty expertise
+              with industry needs.
             </h2>
 
             <p>
-              Build meaningful partnerships through internships,
-              research, mentorship, workshops and real-world projects.
+              Build meaningful partnerships through
+              internships, research, mentorship,
+              workshops and real-world projects.
             </p>
 
-            <button className="academia-primary-button">
+            <button
+              className="academia-primary-button"
+              onClick={() =>
+                (window.location.href =
+                  "/academia/collaboration")
+              }
+            >
               Explore Collaboration →
             </button>
 

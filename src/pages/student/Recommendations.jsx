@@ -1,7 +1,246 @@
+import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
+
 import StudentSidebar from "./StudentSidebar";
 import "./StudentDashboard.css";
 
 function Recommendations() {
+  const navigate = useNavigate();
+
+  const [recommendations, setRecommendations] = useState([]);
+const [studentSkills, setStudentSkills] = useState([]);
+
+const [applications, setApplications] = useState([]);
+
+const [loading, setLoading] = useState(true);
+const [error, setError] = useState("");
+
+const [applyingId, setApplyingId] = useState(null);
+const [applicationMessage, setApplicationMessage] = useState("");
+
+  // ==========================================
+  // FETCH RECOMMENDATIONS
+  // ==========================================
+
+  useEffect(() => {
+  const fetchData = async () => {
+    try {
+      const token = localStorage.getItem("token");
+
+      const [recommendationsResponse, applicationsResponse] =
+        await Promise.all([
+          fetch(
+            "http://localhost:5000/api/recommendations/student",
+            {
+              headers: {
+                Authorization: `Bearer ${token}`,
+              },
+            }
+          ),
+
+          fetch(
+            "http://localhost:5000/api/applications/my",
+            {
+              headers: {
+                Authorization: `Bearer ${token}`,
+              },
+            }
+          ),
+        ]);
+
+      const recommendationsData =
+        await recommendationsResponse.json();
+
+      const applicationsData =
+        await applicationsResponse.json();
+
+      if (!recommendationsResponse.ok) {
+        throw new Error(
+          recommendationsData.message ||
+            "Failed to fetch recommendations."
+        );
+      }
+
+      if (!applicationsResponse.ok) {
+        throw new Error(
+          applicationsData.message ||
+            "Failed to fetch applications."
+        );
+      }
+
+      setStudentSkills(
+        recommendationsData.studentSkills || []
+      );
+
+      setRecommendations(
+        recommendationsData.recommendations || []
+      );
+
+      setApplications(
+        applicationsData.applications || []
+      );
+
+    } catch (err) {
+      console.error("Recommendation error:", err);
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  fetchData();
+}, []);
+
+  // ==========================================
+  // APPLY FOR OPPORTUNITY
+  // ==========================================
+
+  const handleApply = async (opportunityId) => {
+  try {
+    setApplyingId(opportunityId);
+    setApplicationMessage("");
+
+    const token = localStorage.getItem("token");
+
+    const response = await fetch(
+      `http://localhost:5000/api/applications/${opportunityId}`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          coverLetter: "",
+          resumeUrl: "",
+        }),
+      }
+    );
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(
+        data.message || "Failed to apply."
+      );
+    }
+
+    // Add the new application to the current page
+    if (data.application) {
+      setApplications((currentApplications) => [
+        ...currentApplications,
+        data.application,
+      ]);
+    } else {
+      // If backend doesn't return the application,
+      // refresh the applications list.
+      const refreshResponse = await fetch(
+        "http://localhost:5000/api/applications/my",
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      );
+
+      const refreshData =
+        await refreshResponse.json();
+
+      if (refreshResponse.ok) {
+        setApplications(
+          refreshData.applications || []
+        );
+      }
+    }
+
+    setApplicationMessage(
+      "Application submitted successfully."
+    );
+
+  } catch (err) {
+    console.error("Application error:", err);
+
+    setApplicationMessage(err.message);
+
+    // Refresh applications even if the API says
+    // the student has already applied.
+    try {
+      const token = localStorage.getItem("token");
+
+      const refreshResponse = await fetch(
+        "http://localhost:5000/api/applications/my",
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      );
+
+      const refreshData =
+        await refreshResponse.json();
+
+      if (refreshResponse.ok) {
+        setApplications(
+          refreshData.applications || []
+        );
+      }
+    } catch (refreshError) {
+      console.error(
+        "Application refresh error:",
+        refreshError
+      );
+    }
+
+  } finally {
+    setApplyingId(null);
+  }
+};
+const getApplicationForOpportunity = (opportunityId) => {
+  return applications.find((application) => {
+    const applicationOpportunity =
+      application.opportunity;
+
+    const applicationOpportunityId =
+      typeof applicationOpportunity === "object"
+        ? applicationOpportunity?._id
+        : applicationOpportunity;
+
+    return (
+      applicationOpportunityId === opportunityId
+    );
+  });
+};
+  // ==========================================
+  // TOP MATCH
+  // ==========================================
+
+  const topMatch =
+    recommendations.length > 0
+      ? recommendations[0]
+      : null;
+
+  // ==========================================
+  // LOADING
+  // ==========================================
+
+  if (loading) {
+    return (
+      <div className="student-dashboard">
+        <StudentSidebar />
+
+        <main className="student-main">
+          <div className="student-section">
+            <h2>Loading recommendations...</h2>
+            <p>
+              SkillBridge is analyzing your skills against
+              available opportunities.
+            </p>
+          </div>
+        </main>
+      </div>
+    );
+  }
+
   return (
     <div className="student-dashboard">
 
@@ -32,6 +271,45 @@ function Recommendations() {
 
         </header>
 
+        {/* ================= ERROR ================= */}
+
+        {error && (
+          <section className="student-section">
+            <div className="student-recommendation-banner">
+              <div>
+                <p className="student-label">
+                  ERROR
+                </p>
+
+                <h2>
+                  Unable to load recommendations
+                </h2>
+
+                <p>
+                  {error}
+                </p>
+              </div>
+            </div>
+          </section>
+        )}
+
+        {/* ================= APPLICATION MESSAGE ================= */}
+
+        {applicationMessage && (
+          <section className="student-section">
+            <div className="student-recommendation-banner">
+              <div>
+                <p className="student-label">
+                  APPLICATION
+                </p>
+
+                <p>
+                  {applicationMessage}
+                </p>
+              </div>
+            </div>
+          </section>
+        )}
 
         {/* ================= MATCH SUMMARY ================= */}
 
@@ -50,15 +328,24 @@ function Recommendations() {
 
               <p>
                 SkillBridge compares your skills with the requirements
-                of opportunities and highlights where your profile
-                matches or needs improvement.
+                of available opportunities and identifies both your
+                strengths and skill gaps.
+              </p>
+
+              <p>
+                <strong>
+                  Skills currently tracked:
+                </strong>{" "}
+                {studentSkills.length}
               </p>
             </div>
 
             <div className="student-match-score">
 
               <strong>
-                87%
+                {topMatch
+                  ? `${topMatch.matchPercentage}%`
+                  : "0%"}
               </strong>
 
               <span>
@@ -80,16 +367,24 @@ function Recommendations() {
 
             <div>
               <p className="student-label">
-                INTERNSHIPS
+                OPPORTUNITIES
               </p>
 
               <h2>
-                Recommended internships
+                Recommended opportunities
               </h2>
             </div>
 
-            <button className="student-action">
-              View All →
+            <button
+              className="student-action"
+              onClick={() =>
+                window.scrollTo({
+                  top: 0,
+                  behavior: "smooth",
+                })
+              }
+            >
+              Back to Top ↑
             </button>
 
           </div>
@@ -97,148 +392,210 @@ function Recommendations() {
 
           <div className="student-recommendation-grid">
 
-            {/* ================= CARD 1 ================= */}
+            {recommendations.length === 0 ? (
 
-            <div className="student-recommendation-card">
+              <div className="student-recommendation-card">
 
-              <div className="student-recommendation-top">
+                <h3>
+                  No opportunities available
+                </h3>
 
-                <div className="student-card-icon">
-                  ◇
-                </div>
-
-                <span className="student-match-badge">
-                  87% MATCH
-                </span>
-
-              </div>
-
-              <h3>
-                Frontend Developer Intern
-              </h3>
-
-              <p className="student-company">
-                TechNova Solutions
-              </p>
-
-              <p>
-                Work on modern web applications and contribute
-                to production-level frontend development.
-              </p>
-
-              <div className="student-tags">
-                <span>React</span>
-                <span>JavaScript</span>
-                <span>Git</span>
-              </div>
-
-              <div className="student-recommendation-details">
-                <span>6 Months</span>
-                <span>Hybrid</span>
-                <span>Paid</span>
-              </div>
-
-              <button>
-                View Opportunity →
-              </button>
-
-            </div>
-
-
-            {/* ================= CARD 2 ================= */}
-
-            <div className="student-recommendation-card">
-
-              <div className="student-recommendation-top">
-
-                <div className="student-card-icon">
-                  ◈
-                </div>
-
-                <span className="student-match-badge">
-                  81% MATCH
-                </span>
+                <p>
+                  There are currently no open opportunities
+                  matching your profile.
+                </p>
 
               </div>
 
-              <h3>
-                Full Stack Development Intern
-              </h3>
+            ) : (
 
-              <p className="student-company">
-                InnovateX Labs
-              </p>
+              recommendations.map((item, index) => {
 
-              <p>
-                Build complete web applications using frontend,
-                backend and database technologies.
-              </p>
+                const opportunity = item.opportunity;
 
-              <div className="student-tags">
-                <span>React</span>
-                <span>Node.js</span>
-                <span>MongoDB</span>
-              </div>
+                return (
+                  <div
+                    className="student-recommendation-card"
+                    key={opportunity._id}
+                  >
 
-              <div className="student-recommendation-details">
-                <span>4 Months</span>
-                <span>Remote</span>
-                <span>Paid</span>
-              </div>
+                    {/* TOP */}
 
-              <button>
-                View Opportunity →
-              </button>
+                    <div className="student-recommendation-top">
 
-            </div>
+                      <div className="student-card-icon">
+                        {index === 0
+                          ? "◇"
+                          : index === 1
+                          ? "◈"
+                          : "▣"}
+                      </div>
+
+                      <span className="student-match-badge">
+                        {item.matchPercentage}% MATCH
+                      </span>
+
+                    </div>
 
 
-            {/* ================= CARD 3 ================= */}
+                    {/* TITLE */}
 
-            <div className="student-recommendation-card">
+                    <h3>
+                      {opportunity.title}
+                    </h3>
 
-              <div className="student-recommendation-top">
+                    <p className="student-company">
+                      {opportunity.organization}
+                    </p>
 
-                <div className="student-card-icon">
-                  ▣
-                </div>
+                    <p>
+                      {opportunity.description}
+                    </p>
 
-                <span className="student-match-badge">
-                  74% MATCH
-                </span>
 
-              </div>
+                    {/* REQUIRED SKILLS */}
 
-              <h3>
-                Software Developer Intern
-              </h3>
+                    <div className="student-tags">
 
-              <p className="student-company">
-                DataSphere Technologies
-              </p>
+                      {opportunity.skillsRequired?.map(
+                        (skill) => {
 
-              <p>
-                Solve software engineering problems and work
-                with development teams on real-world systems.
-              </p>
+                          const matched =
+                            item.matchedSkills?.some(
+                              (matchedSkill) =>
+                                matchedSkill.toLowerCase() ===
+                                skill.toLowerCase()
+                            );
 
-              <div className="student-tags">
-                <span>C++</span>
-                <span>DSA</span>
-                <span>SQL</span>
-              </div>
+                          return (
+                            <span
+                              key={skill}
+                              title={
+                                matched
+                                  ? "You have this skill"
+                                  : "Skill gap"
+                              }
+                            >
+                              {matched ? "✓ " : "○ "}
+                              {skill}
+                            </span>
+                          );
+                        }
+                      )}
 
-              <div className="student-recommendation-details">
-                <span>6 Months</span>
-                <span>On-site</span>
-                <span>Paid</span>
-              </div>
+                    </div>
 
-              <button>
-                View Opportunity →
-              </button>
 
-            </div>
+                    {/* MATCH / GAP INFORMATION */}
+
+                    {item.matchedSkills?.length > 0 && (
+                      <div>
+                        <p>
+                          <strong>
+                            Skills you have:
+                          </strong>{" "}
+                          {item.matchedSkills.join(", ")}
+                        </p>
+                      </div>
+                    )}
+
+                    {item.missingSkills?.length > 0 && (
+                      <div>
+                        <p>
+                          <strong>
+                            Skills to develop:
+                          </strong>{" "}
+                          {item.missingSkills.join(", ")}
+                        </p>
+                      </div>
+                    )}
+
+                    {item.missingSkills?.length === 0 && (
+                      <div>
+                        <p>
+                          <strong>
+                            ✓ You meet all listed skill requirements.
+                          </strong>
+                        </p>
+                      </div>
+                    )}
+
+
+                    {/* DETAILS */}
+
+                    <div className="student-recommendation-details">
+
+                      {opportunity.duration && (
+                        <span>
+                          {opportunity.duration}
+                        </span>
+                      )}
+
+                      {opportunity.mode && (
+                        <span>
+                          {opportunity.mode}
+                        </span>
+                      )}
+
+                      {opportunity.stipend > 0 ? (
+                        <span>
+                          ₹{opportunity.stipend}
+                        </span>
+                      ) : (
+                        <span>
+                          Unpaid
+                        </span>
+                      )}
+
+                    </div>
+
+
+                    {/* APPLY */}
+
+                    {(() => {
+  const existingApplication =
+    getApplicationForOpportunity(
+      opportunity._id
+    );
+
+  if (applyingId === opportunity._id) {
+    return (
+      <button disabled>
+        Applying...
+      </button>
+    );
+  }
+
+  if (existingApplication) {
+    return (
+      <button
+        disabled
+        style={{
+          cursor: "default",
+          opacity: 0.8,
+        }}
+      >
+        ✓ {existingApplication.status}
+      </button>
+    );
+  }
+
+  return (
+    <button
+      onClick={() =>
+        handleApply(opportunity._id)
+      }
+    >
+      Apply Now →
+    </button>
+  );
+})()}
+
+                  </div>
+                );
+              })
+
+            )}
 
           </div>
 
@@ -247,139 +604,142 @@ function Recommendations() {
 
         {/* ================= WHY MATCH ================= */}
 
-        <section className="student-section">
+        {topMatch && (
+          <section className="student-section">
 
-          <div className="student-section-heading">
-
-            <div>
-              <p className="student-label">
-                MATCH EXPLANATION
-              </p>
-
-              <h2>
-                Why this opportunity matches you
-              </h2>
-            </div>
-
-          </div>
-
-
-          <div className="student-match-explanation">
-
-            <div className="student-match-explanation-header">
+            <div className="student-section-heading">
 
               <div>
-                <span className="student-match-badge">
-                  87% MATCH
+                <p className="student-label">
+                  MATCH EXPLANATION
+                </p>
+
+                <h2>
+                  Why this opportunity matches you
+                </h2>
+              </div>
+
+            </div>
+
+
+            <div className="student-match-explanation">
+
+              <div className="student-match-explanation-header">
+
+                <div>
+
+                  <span className="student-match-badge">
+                    {topMatch.matchPercentage}% MATCH
+                  </span>
+
+                  <h3>
+                    {topMatch.opportunity.title}
+                  </h3>
+
+                  <p>
+                    {topMatch.opportunity.organization}
+                  </p>
+
+                </div>
+
+              </div>
+
+
+              <div className="student-match-factors">
+
+                {/* MATCHED SKILLS */}
+
+                {topMatch.matchedSkills?.map(
+                  (skill) => (
+
+                    <div
+                      className="student-match-factor"
+                      key={`matched-${skill}`}
+                    >
+
+                      <div>
+
+                        <strong>
+                          {skill}
+                        </strong>
+
+                        <span>
+                          Your skill
+                        </span>
+
+                      </div>
+
+                      <strong>
+                        ✓
+                      </strong>
+
+                    </div>
+
+                  )
+                )}
+
+
+                {/* MISSING SKILLS */}
+
+                {topMatch.missingSkills?.map(
+                  (skill) => (
+
+                    <div
+                      className="student-match-factor"
+                      key={`missing-${skill}`}
+                    >
+
+                      <div>
+
+                        <strong>
+                          {skill}
+                        </strong>
+
+                        <span>
+                          Skill gap
+                        </span>
+
+                      </div>
+
+                      <strong>
+                        Improve
+                      </strong>
+
+                    </div>
+
+                  )
+                )}
+
+              </div>
+
+
+              <div className="student-match-insight">
+
+                <span>
+                  ◆
                 </span>
 
-                <h3>
-                  Frontend Developer Intern
-                </h3>
-
                 <p>
-                  TechNova Solutions
+
+                  {topMatch.missingSkills?.length > 0
+                    ? `You currently match ${
+                        topMatch.matchedSkills?.length || 0
+                      } of ${
+                        topMatch.opportunity
+                          .skillsRequired?.length || 0
+                      } required skills. Developing ${
+                        topMatch.missingSkills.join(", ")
+                      } could improve your eligibility for this opportunity.`
+                    : "You currently meet all the listed skill requirements for this opportunity."}
+
                 </p>
-              </div>
-
-            </div>
-
-
-            <div className="student-match-factors">
-
-              <div className="student-match-factor">
-
-                <div>
-                  <strong>
-                    React
-                  </strong>
-
-                  <span>
-                    Your skill
-                  </span>
-                </div>
-
-                <strong>
-                  95%
-                </strong>
-
-              </div>
-
-
-              <div className="student-match-factor">
-
-                <div>
-                  <strong>
-                    JavaScript
-                  </strong>
-
-                  <span>
-                    Your skill
-                  </span>
-                </div>
-
-                <strong>
-                  92%
-                </strong>
-
-              </div>
-
-
-              <div className="student-match-factor">
-
-                <div>
-                  <strong>
-                    Git
-                  </strong>
-
-                  <span>
-                    Your skill
-                  </span>
-                </div>
-
-                <strong>
-                  84%
-                </strong>
-
-              </div>
-
-
-              <div className="student-match-factor">
-
-                <div>
-                  <strong>
-                    Backend Development
-                  </strong>
-
-                  <span>
-                    Skill gap
-                  </span>
-                </div>
-
-                <strong>
-                  58%
-                </strong>
 
               </div>
 
             </div>
 
-
-            <div className="student-match-insight">
-
-              <span>◆</span>
-
-              <p>
-                Your strongest matches are React and JavaScript.
-                Improving backend development could increase your
-                eligibility for full-stack opportunities as well.
-              </p>
-
-            </div>
-
-          </div>
-
-        </section>
+          </section>
+        )}
 
 
         {/* ================= LEARNING RECOMMENDATIONS ================= */}
@@ -398,7 +758,10 @@ function Recommendations() {
               </h2>
             </div>
 
-            <button className="student-action">
+            <button
+              className="student-action"
+              onClick={() => navigate("/student/learning")}
+            >
               View Learning →
             </button>
 
@@ -414,20 +777,22 @@ function Recommendations() {
               </div>
 
               <span>
-                HIGH PRIORITY
+                SKILL GAP
               </span>
 
               <h3>
-                SQL & Database Fundamentals
+                Develop missing skills
               </h3>
 
               <p>
-                Improve your database skills to qualify for
-                more backend and full-stack roles.
+                Focus on the skills identified as gaps in your
+                recommended opportunities.
               </p>
 
-              <button>
-                Start Learning →
+              <button
+                onClick={() => navigate("/student/skills")}
+              >
+                View Skill Profile →
               </button>
 
             </div>
@@ -440,19 +805,21 @@ function Recommendations() {
               </div>
 
               <span>
-                HIGH PRIORITY
+                LEARNING
               </span>
 
               <h3>
-                Node.js Backend Development
+                Industry-relevant learning
               </h3>
 
               <p>
-                Strengthen your backend skills and improve
-                your full-stack opportunity matches.
+                Explore learning programs that can help strengthen
+                your profile for industry opportunities.
               </p>
 
-              <button>
+              <button
+                onClick={() => navigate("/student/learning")}
+              >
                 Start Learning →
               </button>
 
@@ -466,20 +833,22 @@ function Recommendations() {
               </div>
 
               <span>
-                MEDIUM PRIORITY
+                PROFILE
               </span>
 
               <h3>
-                System Design Fundamentals
+                Improve your skill profile
               </h3>
 
               <p>
-                Build knowledge of scalable systems and
-                software architecture.
+                Keep your skills, projects and certifications updated
+                to receive better recommendations.
               </p>
 
-              <button>
-                Start Learning →
+              <button
+                onClick={() => navigate("/student/profile")}
+              >
+                Update Profile →
               </button>
 
             </div>
@@ -502,17 +871,22 @@ function Recommendations() {
               </p>
 
               <h2>
-                Your profile is aligned with Full Stack Development
+                Build your profile around real industry requirements
               </h2>
 
               <p>
-                Continue improving your backend and database skills
-                to expand the range of opportunities you can apply for.
+                SkillBridge identifies the skills required by available
+                opportunities and shows you what to improve before
+                applying.
               </p>
 
             </div>
 
-            <button>
+            <button
+              onClick={() =>
+                navigate("/student/career")
+              }
+            >
               View Career Path →
             </button>
 

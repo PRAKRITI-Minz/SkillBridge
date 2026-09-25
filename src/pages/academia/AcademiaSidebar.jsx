@@ -96,14 +96,17 @@ function AcademiaSidebar() {
       </nav>
 
       {/* Logout */}
-      <button
-        type="button"
-        className="academia-logout"
-        onClick={() => navigate("/")}
-      >
-        ← Logout
-      </button>
-
+<button
+  type="button"
+  className="academia-logout"
+  onClick={() => {
+    localStorage.removeItem("token");
+    localStorage.removeItem("user");
+    navigate("/");
+  }}
+>
+  ← Logout
+</button>
     </aside>
   );
 }

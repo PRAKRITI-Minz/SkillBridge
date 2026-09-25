@@ -1,7 +1,133 @@
+import { useEffect, useState } from "react";
 import StudentSidebar from "./StudentSidebar";
 import "./StudentDashboard.css";
 
 function Skills() {
+  const [skills, setSkills] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+
+  const [skillName, setSkillName] = useState("");
+  const [skillLevel, setSkillLevel] = useState("Beginner");
+
+  useEffect(() => {
+    const fetchProfile = async () => {
+      try {
+        const token = localStorage.getItem("token");
+
+        const response = await fetch(
+          "http://localhost:5000/api/users/me",
+          {
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+          }
+        );
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(
+            data.message || "Failed to load skills."
+          );
+        }
+
+        setSkills(data.user.skills || []);
+      } catch (err) {
+        console.error("Skills fetch error:", err);
+        setError(err.message);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchProfile();
+  }, []);
+
+  const saveSkills = async (updatedSkills) => {
+    try {
+      setSaving(true);
+      setMessage("");
+      setError("");
+
+      const token = localStorage.getItem("token");
+
+      const response = await fetch(
+        "http://localhost:5000/api/users/me/skills",
+        {
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({
+            skills: updatedSkills,
+          }),
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(
+          data.message || "Failed to save skills."
+        );
+      }
+
+      setSkills(data.skills || updatedSkills);
+
+      setMessage("Skills updated successfully.");
+    } catch (err) {
+      console.error("Skills save error:", err);
+      setError(err.message);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleAddSkill = async () => {
+    const trimmedName = skillName.trim();
+
+    if (!trimmedName) {
+      setError("Please enter a skill name.");
+      return;
+    }
+
+    const alreadyExists = skills.some(
+      (skill) =>
+        skill.name.toLowerCase() ===
+        trimmedName.toLowerCase()
+    );
+
+    if (alreadyExists) {
+      setError("This skill is already in your profile.");
+      return;
+    }
+
+    const updatedSkills = [
+      ...skills,
+      {
+        name: trimmedName,
+        level: skillLevel,
+      },
+    ];
+
+    await saveSkills(updatedSkills);
+
+    setSkillName("");
+    setSkillLevel("Beginner");
+  };
+
+  const handleRemoveSkill = async (skillNameToRemove) => {
+    const updatedSkills = skills.filter(
+      (skill) =>
+        skill.name !== skillNameToRemove
+    );
+
+    await saveSkills(updatedSkills);
+  };
   return (
     <div className="student-dashboard">
 
@@ -58,34 +184,298 @@ function Skills() {
 
           <div className="student-stats">
 
-            <div className="student-stat-card">
-              <span>TOTAL SKILLS</span>
-              <strong>12</strong>
-              <small>Added to your profile</small>
-            </div>
+  <div className="student-stat-card">
+    <span>TOTAL SKILLS</span>
+    <strong>{skills.length}</strong>
+    <small>Added to your profile</small>
+  </div>
 
-            <div className="student-stat-card">
-              <span>VERIFIED SKILLS</span>
-              <strong>08</strong>
-              <small>Assessment verified</small>
-            </div>
+  <div className="student-stat-card">
+    <span>ADVANCED / EXPERT</span>
+    <strong>
+      {
+        skills.filter(
+          (skill) =>
+            skill.level === "Advanced" ||
+            skill.level === "Expert"
+        ).length
+      }
+    </strong>
+    <small>Strong proficiency</small>
+  </div>
 
-            <div className="student-stat-card">
-              <span>STRONG SKILLS</span>
-              <strong>05</strong>
-              <small>Above 75% proficiency</small>
-            </div>
+  <div className="student-stat-card">
+    <span>INTERMEDIATE</span>
+    <strong>
+      {
+        skills.filter(
+          (skill) =>
+            skill.level === "Intermediate"
+        ).length
+      }
+    </strong>
+    <small>Developing proficiency</small>
+  </div>
 
-            <div className="student-stat-card">
-              <span>SKILL GAPS</span>
-              <strong>04</strong>
-              <small>Recommended for improvement</small>
-            </div>
+  <div className="student-stat-card">
+    <span>BEGINNER</span>
+    <strong>
+      {
+        skills.filter(
+          (skill) =>
+            skill.level === "Beginner"
+        ).length
+      }
+    </strong>
+    <small>Skills to develop</small>
+  </div>
 
-          </div>
+</div>
 
         </section>
 
+        {/* ================= ADD SKILL ================= */}
+
+<section className="student-section">
+
+  <div className="student-section-heading">
+
+    <div>
+      <p className="student-label">
+        UPDATE PROFILE
+      </p>
+
+      <h2>
+        Add a skill
+      </h2>
+    </div>
+
+  </div>
+
+
+  <div className="student-assessment-card">
+
+    <div style={{ flex: 1 }}>
+
+      <p className="student-label">
+        SKILL PROFILE
+      </p>
+
+      <h2>
+        Tell SkillBridge what you know
+      </h2>
+
+      <p>
+        Add your current skills and proficiency level.
+        These skills will be used to calculate opportunity
+        matches and identify skill gaps.
+      </p>
+
+      <div
+        style={{
+          display: "flex",
+          gap: "12px",
+          marginTop: "20px",
+          flexWrap: "wrap",
+        }}
+      >
+
+        <input
+          type="text"
+          placeholder="e.g. JavaScript"
+          value={skillName}
+          onChange={(e) =>
+            setSkillName(e.target.value)
+          }
+          style={{
+            padding: "12px 14px",
+            borderRadius: "8px",
+            border: "1px solid rgba(255,255,255,0.15)",
+            background: "rgba(255,255,255,0.05)",
+            color: "inherit",
+            minWidth: "220px",
+          }}
+        />
+
+
+        <select
+          value={skillLevel}
+          onChange={(e) =>
+            setSkillLevel(e.target.value)
+          }
+          style={{
+            padding: "12px 14px",
+            borderRadius: "8px",
+            border: "1px solid rgba(255,255,255,0.15)",
+            background: "rgba(255,255,255,0.05)",
+            color: "inherit",
+          }}
+        >
+
+          <option value="Beginner">
+            Beginner
+          </option>
+
+          <option value="Intermediate">
+            Intermediate
+          </option>
+
+          <option value="Advanced">
+            Advanced
+          </option>
+
+          <option value="Expert">
+            Expert
+          </option>
+
+        </select>
+
+
+        <button
+          onClick={handleAddSkill}
+          disabled={saving}
+        >
+          {saving
+            ? "Saving..."
+            : "Add Skill →"}
+        </button>
+
+      </div>
+
+
+      {message && (
+        <p style={{ marginTop: "12px" }}>
+          ✓ {message}
+        </p>
+      )}
+
+      {error && (
+        <p style={{ marginTop: "12px" }}>
+          {error}
+        </p>
+      )}
+
+    </div>
+
+  </div>
+
+</section>        
+
+      {/* ================= YOUR REAL SKILLS ================= */}
+
+<section className="student-section">
+
+  <div className="student-section-heading">
+
+    <div>
+
+      <p className="student-label">
+        YOUR PROFILE
+      </p>
+
+      <h2>
+        Skills stored in SkillBridge
+      </h2>
+
+    </div>
+
+  </div>
+
+
+  {loading ? (
+
+    <p>
+      Loading your skills...
+    </p>
+
+  ) : skills.length === 0 ? (
+
+    <div className="student-gap-card">
+
+      <strong>
+        No skills added yet.
+      </strong>
+
+      <p>
+        Add your first skill above to start
+        receiving personalized recommendations.
+      </p>
+
+    </div>
+
+  ) : (
+
+    <div className="student-skill-grid">
+
+      {skills.map((skill) => {
+
+        const proficiency =
+          skill.level === "Expert"
+            ? 100
+            : skill.level === "Advanced"
+            ? 80
+            : skill.level === "Intermediate"
+            ? 60
+            : 30;
+
+        return (
+          <div
+            className="student-skill-card"
+            key={skill.name}
+          >
+
+            <div className="student-skill-top">
+
+              <h3>
+                {skill.name}
+              </h3>
+
+              <span>
+                {skill.level}
+              </span>
+
+            </div>
+
+
+            <div className="student-progress">
+
+              <div
+                className="student-progress-fill"
+                style={{
+                  width: `${proficiency}%`,
+                }}
+              ></div>
+
+            </div>
+
+
+            <small>
+              {proficiency}% proficiency
+            </small>
+
+
+            <button
+              onClick={() =>
+                handleRemoveSkill(skill.name)
+              }
+              disabled={saving}
+              style={{
+                marginTop: "10px",
+              }}
+            >
+              Remove
+            </button>
+
+          </div>
+        );
+
+      })}
+
+    </div>
+
+  )}
+
+</section>
 
         {/* ================= TECHNICAL SKILLS ================= */}
 

@@ -1,11 +1,59 @@
+import { useEffect, useState } from "react";
 import InstitutionSidebar from "./InstitutionSidebar";
 
 function StudentAnalytics() {
+    const [data, setData] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    const fetchStudentAnalytics = async () => {
+      try {
+        const token = localStorage.getItem("token");
+
+        if (!token) {
+          throw new Error("Please login again.");
+        }
+
+        const response = await fetch(
+          "http://localhost:5000/api/dashboard/institution/students",
+          {
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+          }
+        );
+
+        const result = await response.json();
+
+        if (!response.ok) {
+          throw new Error(
+            result.message ||
+              "Failed to fetch student analytics."
+          );
+        }
+
+        setData(result);
+      } catch (err) {
+        console.error("Student analytics error:", err);
+        setError(err.message);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchStudentAnalytics();
+  }, []);
   return (
     <div className="institution-page">
       <InstitutionSidebar />
 
       <main className="institution-main">
+        {error && (
+  <div className="dashboard-error">
+    {error}
+  </div>
+)}
         <header className="institution-header">
           <div>
             <p className="institution-eyebrow">STUDENT ANALYTICS</p>
@@ -31,8 +79,13 @@ function StudentAnalytics() {
             <span className="stat-icon">◯</span>
             <div>
               <p>Total Students</p>
-              <h2>2,480</h2>
-              <small>Across all departments</small>
+             <h2>
+  {loading ? "..." : data?.totalStudents ?? 0}
+</h2>
+
+<small>
+  Registered students
+</small>
             </div>
           </div>
 
@@ -40,8 +93,15 @@ function StudentAnalytics() {
             <span className="stat-icon">◇</span>
             <div>
               <p>Active Profiles</p>
-              <h2>2,186</h2>
-              <small>88% profile completion</small>
+              <h2>
+  {loading ? "..." : data?.completedProfiles ?? 0}
+</h2>
+
+<small>
+  {loading
+    ? "Loading..."
+    : `${data?.profileCompletion ?? 0}% profile completion`}
+</small>
             </div>
           </div>
 
@@ -49,8 +109,13 @@ function StudentAnalytics() {
             <span className="stat-icon">◆</span>
             <div>
               <p>Assessments Completed</p>
-              <h2>1,924</h2>
-              <small>78% participation</small>
+              <h2>
+  {loading ? "..." : data?.studentsWithSkills ?? 0}
+</h2>
+
+<small>
+  Students with skill profiles
+</small>
             </div>
           </div>
 
@@ -58,8 +123,13 @@ function StudentAnalytics() {
             <span className="stat-icon">▤</span>
             <div>
               <p>Industry Ready</p>
-              <h2>1,884</h2>
-              <small>76% of students</small>
+              <h2>
+  {loading ? "..." : data?.studentsWithSkillGaps ?? 0}
+</h2>
+
+<small>
+  Students with identified skill gaps
+</small>
             </div>
           </div>
         </section>

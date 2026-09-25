@@ -1,11 +1,59 @@
+import { useEffect, useState } from "react";
 import InstitutionSidebar from "./InstitutionSidebar";
 
 function PlacementAnalytics() {
+    const [data, setData] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    const fetchPlacementAnalytics = async () => {
+      try {
+        const token = localStorage.getItem("token");
+
+        if (!token) {
+          throw new Error("Please login again.");
+        }
+
+        const response = await fetch(
+          "http://localhost:5000/api/dashboard/institution/placement",
+          {
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+          }
+        );
+
+        const result = await response.json();
+
+        if (!response.ok) {
+          throw new Error(
+            result.message ||
+              "Failed to fetch placement analytics."
+          );
+        }
+
+        setData(result);
+      } catch (err) {
+        console.error("Placement analytics error:", err);
+        setError(err.message);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchPlacementAnalytics();
+  }, []);
   return (
     <div className="institution-page">
       <InstitutionSidebar />
 
       <main className="institution-main">
+        {error && (
+  <div className="dashboard-error">
+    {error}
+  </div>
+)}
         <header className="institution-header">
           <div>
             <p className="institution-eyebrow">PLACEMENT ANALYTICS</p>
@@ -31,8 +79,10 @@ function PlacementAnalytics() {
             <span className="stat-icon">◯</span>
             <div>
               <p>Placement Rate</p>
-              <h2>78%</h2>
-              <small>Current academic year</small>
+              <h2>
+  {loading ? "..." : `${data?.placementRate ?? 0}%`}
+</h2>
+<small>Based on current applications</small>
             </div>
           </div>
 
@@ -40,8 +90,10 @@ function PlacementAnalytics() {
             <span className="stat-icon">◇</span>
             <div>
               <p>Eligible Students</p>
-              <h2>1,240</h2>
-              <small>Students eligible for placement</small>
+              <h2>
+  {loading ? "..." : data?.totalStudents ?? 0}
+</h2>
+<small>Registered students</small>
             </div>
           </div>
 
@@ -49,8 +101,10 @@ function PlacementAnalytics() {
             <span className="stat-icon">◆</span>
             <div>
               <p>Offers Received</p>
-              <h2>968</h2>
-              <small>Across active drives</small>
+              <h2>
+  {loading ? "..." : data?.selected ?? 0}
+</h2>
+<small>Selected applications</small>
             </div>
           </div>
 
@@ -58,8 +112,8 @@ function PlacementAnalytics() {
             <span className="stat-icon">▤</span>
             <div>
               <p>Companies Hiring</p>
-              <h2>86</h2>
-              <small>Active recruiters</small>
+              <h2>—</h2>
+<small>Recruiter analytics coming next</small>
             </div>
           </div>
         </section>
@@ -81,30 +135,41 @@ function PlacementAnalytics() {
             <div className="placement-overview">
               <div className="placement-circle">
                 <div>
-                  <strong>78%</strong>
-                  <span>Placed</span>
+                  <strong>
+  {loading ? "..." : `${data?.placementRate ?? 0}%`}
+</strong>
+
+<span>Selected</span>
                 </div>
               </div>
 
               <div className="placement-details">
                 <div>
-                  <span>Eligible Students</span>
-                  <strong>1,240</strong>
+                  <span>Total Students</span>
+<strong>
+  {loading ? "..." : data?.totalStudents ?? 0}
+</strong>
                 </div>
 
                 <div>
-                  <span>Students Placed</span>
-                  <strong>968</strong>
+                  <span>Selected</span>
+<strong>
+  {loading ? "..." : data?.selected ?? 0}
+</strong>
                 </div>
 
                 <div>
-                  <span>Still Seeking</span>
-                  <strong>272</strong>
+                  <span>Applications</span>
+<strong>
+  {loading ? "..." : data?.totalApplications ?? 0}
+</strong>
                 </div>
 
                 <div>
-                  <span>Offers per Student</span>
-                  <strong>1.42</strong>
+                  <span>Shortlisted</span>
+<strong>
+  {loading ? "..." : data?.shortlisted ?? 0}
+</strong>
                 </div>
               </div>
             </div>
@@ -121,27 +186,35 @@ function PlacementAnalytics() {
             <div className="gap-list">
               <div className="gap-row">
                 <span>Applications</span>
-                <strong>3,860</strong>
+                <strong>
+  {loading ? "..." : data?.totalApplications ?? 0}
+</strong>
               </div>
 
               <div className="gap-row">
                 <span>Shortlisted</span>
-                <strong>2,140</strong>
+                <strong>
+  {loading ? "..." : data?.shortlisted ?? 0}
+</strong>
               </div>
 
               <div className="gap-row">
                 <span>Interviewed</span>
-                <strong>1,420</strong>
+                <strong>
+  {loading ? "..." : data?.interviews ?? 0}
+</strong>
               </div>
 
               <div className="gap-row">
                 <span>Offers</span>
-                <strong>968</strong>
+                <strong>
+  {loading ? "..." : data?.selected ?? 0}
+</strong>
               </div>
 
               <div className="gap-row">
                 <span>Accepted</span>
-                <strong>892</strong>
+                <strong>—</strong>
               </div>
             </div>
           </div>

@@ -1,7 +1,45 @@
+import { useEffect, useState } from "react";
 import StudentSidebar from "./StudentSidebar";
 import "./StudentDashboard.css";
 
 function LearningRoadmap() {
+    const [recommendations, setRecommendations] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    const fetchRecommendations = async () => {
+      try {
+        const token = localStorage.getItem("token");
+
+        const response = await fetch(
+          "http://localhost:5000/api/recommendations/student",
+          {
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+          }
+        );
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(
+            data.message || "Failed to fetch learning recommendations."
+          );
+        }
+
+        setRecommendations(data.recommendations || []);
+      } catch (err) {
+        console.error("Learning recommendation error:", err);
+        setError(err.message);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchRecommendations();
+  }, []);
   return (
     <div className="student-dashboard">
 
@@ -382,126 +420,211 @@ function LearningRoadmap() {
         </section>
 
 
-        {/* ================= RECOMMENDED COURSES ================= */}
+        {/* ================= RECOMMENDED LEARNING ================= */}
 
-        <section className="student-section">
+<section className="student-section">
 
-          <div className="student-section-heading">
+  <div className="student-section-heading">
+
+    <div>
+
+      <p className="student-label">
+        RECOMMENDED LEARNING
+      </p>
+
+      <h2>
+        Skills you should develop
+      </h2>
+
+    </div>
+
+  </div>
+
+
+  {error && (
+    <div className="student-recommendation-banner">
+
+      <div>
+
+        <p className="student-label">
+          LEARNING
+        </p>
+
+        <h2>
+          Unable to load recommendations
+        </h2>
+
+        <p>
+          {error}
+        </p>
+
+      </div>
+
+    </div>
+  )}
+
+
+  {loading ? (
+
+    <div className="student-course-grid">
+
+      <div className="student-course-card">
+
+        <h3>
+          Analyzing your skill gaps...
+        </h3>
+
+        <p>
+          SkillBridge is checking your skills against
+          current industry requirements.
+        </p>
+
+      </div>
+
+    </div>
+
+  ) : (
+
+    (() => {
+
+      // Collect missing skills from all recommended opportunities
+      const skillMap = new Map();
+
+      recommendations.forEach((recommendation) => {
+
+        (recommendation.missingSkills || []).forEach(
+          (skill) => {
+
+            const normalized =
+              skill.toLowerCase().trim();
+
+            if (!skillMap.has(normalized)) {
+              skillMap.set(normalized, {
+                name: skill,
+                opportunities: 0,
+              });
+            }
+
+            skillMap.get(normalized).opportunities += 1;
+          }
+        );
+
+      });
+
+      const skillGaps =
+        Array.from(skillMap.values())
+          .sort(
+            (a, b) =>
+              b.opportunities - a.opportunities
+          )
+          .slice(0, 6);
+
+
+      if (skillGaps.length === 0) {
+
+        return (
+          <div className="student-recommendation-banner">
 
             <div>
+
               <p className="student-label">
-                RECOMMENDED LEARNING
+                GREAT PROGRESS
               </p>
 
               <h2>
-                Courses selected for your skill gaps
+                No major skill gaps identified
               </h2>
-            </div>
-
-            <button className="student-action">
-              View All →
-            </button>
-
-          </div>
-
-
-          <div className="student-course-grid">
-
-            <div className="student-course-card">
-
-              <div className="student-card-icon">
-                ◈
-              </div>
-
-              <span className="student-course-level">
-                HIGH PRIORITY
-              </span>
-
-              <h3>
-                SQL & Database Fundamentals
-              </h3>
 
               <p>
-                Strengthen your database knowledge and improve
-                your SQL proficiency.
+                Your current skills match the listed
+                requirements of the available opportunities.
               </p>
-
-              <div className="student-learning-meta">
-                <span>4 Weeks</span>
-                <span>Beginner</span>
-              </div>
-
-              <button>
-                Start Course →
-              </button>
-
-            </div>
-
-
-            <div className="student-course-card">
-
-              <div className="student-card-icon">
-                ◇
-              </div>
-
-              <span className="student-course-level">
-                HIGH PRIORITY
-              </span>
-
-              <h3>
-                Backend with Node.js
-              </h3>
-
-              <p>
-                Learn backend architecture, APIs and
-                authentication using Node.js.
-              </p>
-
-              <div className="student-learning-meta">
-                <span>6 Weeks</span>
-                <span>Intermediate</span>
-              </div>
-
-              <button>
-                Start Course →
-              </button>
-
-            </div>
-
-
-            <div className="student-course-card">
-
-              <div className="student-card-icon">
-                ▣
-              </div>
-
-              <span className="student-course-level">
-                MEDIUM PRIORITY
-              </span>
-
-              <h3>
-                Introduction to System Design
-              </h3>
-
-              <p>
-                Understand system architecture and scalability
-                concepts used in real-world applications.
-              </p>
-
-              <div className="student-learning-meta">
-                <span>5 Weeks</span>
-                <span>Intermediate</span>
-              </div>
-
-              <button>
-                Start Course →
-              </button>
 
             </div>
 
           </div>
+        );
 
-        </section>
+      }
+
+
+      return (
+        <div className="student-course-grid">
+
+          {skillGaps.map((skill, index) => (
+
+            <div
+              className="student-course-card"
+              key={skill.name}
+            >
+
+              <div className="student-card-icon">
+                {index % 3 === 0
+                  ? "◈"
+                  : index % 3 === 1
+                  ? "◇"
+                  : "▣"}
+              </div>
+
+
+              <span className="student-course-level">
+                {skill.opportunities >= 2
+                  ? "HIGH PRIORITY"
+                  : "RECOMMENDED"}
+              </span>
+
+
+              <h3>
+                Learn {skill.name}
+              </h3>
+
+
+              <p>
+                {skill.name} is required by{" "}
+                {skill.opportunities}{" "}
+                {skill.opportunities === 1
+                  ? "available opportunity."
+                  : "available opportunities."}
+                Developing this skill can improve
+                your opportunity match.
+              </p>
+
+
+              <div className="student-learning-meta">
+
+                <span>
+                  Skill Gap
+                </span>
+
+                <span>
+                  Industry Relevant
+                </span>
+
+              </div>
+
+
+              <button
+                onClick={() =>
+                  window.alert(
+                    `Recommended skill: ${skill.name}`
+                  )
+                }
+              >
+                Start Learning →
+              </button>
+
+            </div>
+
+          ))}
+
+        </div>
+      );
+
+    })()
+
+  )}
+
+</section>
 
 
         {/* ================= CERTIFICATION ================= */}

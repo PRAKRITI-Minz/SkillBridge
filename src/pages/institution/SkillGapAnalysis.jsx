@@ -1,6 +1,44 @@
+import { useEffect, useState } from "react";
 import InstitutionSidebar from "./InstitutionSidebar";
 
 function SkillGapAnalysis() {
+  const [data, setData] = useState(null);
+const [loading, setLoading] = useState(true);
+const [error, setError] = useState("");
+
+useEffect(() => {
+  const fetchSkillGaps = async () => {
+    try {
+      const token = localStorage.getItem("token");
+
+      const response = await fetch(
+        "http://localhost:5000/api/dashboard/institution/skill-gaps",
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      );
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(
+          result.message || "Failed to fetch skill gaps."
+        );
+      }
+
+      setData(result);
+    } catch (err) {
+      console.error("Skill gap error:", err);
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  fetchSkillGaps();
+}, []);
   return (
     <div className="institution-page">
       <InstitutionSidebar />
@@ -31,8 +69,10 @@ function SkillGapAnalysis() {
             <span className="stat-icon">◇</span>
             <div>
               <p>Skills Analyzed</p>
-              <h2>42</h2>
-              <small>Across all departments</small>
+              <h2>
+  {loading ? "..." : data?.skillGaps?.length || 0}
+</h2>
+<small>Identified skill gaps</small>
             </div>
           </div>
 
@@ -40,8 +80,12 @@ function SkillGapAnalysis() {
             <span className="stat-icon">◆</span>
             <div>
               <p>Critical Gaps</p>
-              <h2>08</h2>
-              <small>Require immediate attention</small>
+              <h2>
+  {loading
+    ? "..."
+    : data?.skillGaps?.filter((item) => item.count >= 3).length || 0}
+</h2>
+<small>Require immediate attention</small>
             </div>
           </div>
 
@@ -49,8 +93,12 @@ function SkillGapAnalysis() {
             <span className="stat-icon">◯</span>
             <div>
               <p>Moderate Gaps</p>
-              <h2>14</h2>
-              <small>Development recommended</small>
+              <h2>
+  {loading
+    ? "..."
+    : data?.skillGaps?.filter((item) => item.count >= 2 && item.count < 3).length || 0}
+</h2>
+<small>Development recommended</small>
             </div>
           </div>
 
@@ -58,8 +106,8 @@ function SkillGapAnalysis() {
             <span className="stat-icon">▤</span>
             <div>
               <p>Skills on Track</p>
-              <h2>20</h2>
-              <small>Meeting industry expectations</small>
+              <h2>—</h2>
+<small>No data available yet</small>
             </div>
           </div>
         </section>
@@ -77,77 +125,33 @@ function SkillGapAnalysis() {
             </button>
           </div>
 
-          <div className="skill-progress-list">
-            <div className="skill-progress-item">
-              <div>
-                <span>System Design</span>
-                <strong>42% gap</strong>
-              </div>
+          {error && <div className="dashboard-error">{error}</div>}
 
-              <div className="progress-track">
-                <div
-                  className="progress-fill"
-                  style={{ width: "42%" }}
-                ></div>
-              </div>
-            </div>
+<div className="skill-progress-list">
+  {loading ? (
+    <p>Loading skill gaps...</p>
+  ) : data?.skillGaps?.length === 0 ? (
+    <p>No skill gaps identified yet.</p>
+  ) : (
+    data?.skillGaps?.map((item) => (
+      <div className="skill-progress-item" key={item.skill}>
+        <div>
+          <span>{item.skill}</span>
+          <strong>{item.count} students</strong>
+        </div>
 
-            <div className="skill-progress-item">
-              <div>
-                <span>Cloud & DevOps</span>
-                <strong>38% gap</strong>
-              </div>
-
-              <div className="progress-track">
-                <div
-                  className="progress-fill"
-                  style={{ width: "38%" }}
-                ></div>
-              </div>
-            </div>
-
-            <div className="skill-progress-item">
-              <div>
-                <span>Data Analytics</span>
-                <strong>31% gap</strong>
-              </div>
-
-              <div className="progress-track">
-                <div
-                  className="progress-fill"
-                  style={{ width: "31%" }}
-                ></div>
-              </div>
-            </div>
-
-            <div className="skill-progress-item">
-              <div>
-                <span>AI & Machine Learning</span>
-                <strong>29% gap</strong>
-              </div>
-
-              <div className="progress-track">
-                <div
-                  className="progress-fill"
-                  style={{ width: "29%" }}
-                ></div>
-              </div>
-            </div>
-
-            <div className="skill-progress-item">
-              <div>
-                <span>Professional Communication</span>
-                <strong>26% gap</strong>
-              </div>
-
-              <div className="progress-track">
-                <div
-                  className="progress-fill"
-                  style={{ width: "26%" }}
-                ></div>
-              </div>
-            </div>
-          </div>
+        <div className="progress-track">
+          <div
+            className="progress-fill"
+            style={{
+              width: `${Math.min(item.count * 20, 100)}%`
+            }}
+          ></div>
+        </div>
+      </div>
+    ))
+  )}
+</div>
         </section>
 
         {/* Gap Details */}
@@ -197,31 +201,19 @@ function SkillGapAnalysis() {
             </div>
 
             <div className="gap-list">
-              <div className="gap-row">
-                <span>Communication</span>
-                <strong>26%</strong>
-              </div>
-
-              <div className="gap-row">
-                <span>Leadership</span>
-                <strong>22%</strong>
-              </div>
-
-              <div className="gap-row">
-                <span>Team Collaboration</span>
-                <strong>19%</strong>
-              </div>
-
-              <div className="gap-row">
-                <span>Problem Solving</span>
-                <strong>17%</strong>
-              </div>
-
-              <div className="gap-row">
-                <span>Presentation Skills</span>
-                <strong>15%</strong>
-              </div>
-            </div>
+  {loading ? (
+    <p>Loading...</p>
+  ) : data?.skillGaps?.length === 0 ? (
+    <p>No soft skill gaps found.</p>
+  ) : (
+    data?.skillGaps?.slice(0, 5).map((item) => (
+      <div className="gap-row" key={item.skill}>
+        <span>{item.skill}</span>
+        <strong>{item.count} students</strong>
+      </div>
+    ))
+  )}
+</div>
           </div>
         </section>
 
@@ -239,62 +231,20 @@ function SkillGapAnalysis() {
           </div>
 
           <div className="skill-progress-list">
-            <div className="skill-progress-item">
-              <div>
-                <span>Computer Science & Engineering</span>
-                <strong>18% average gap</strong>
-              </div>
+  <div className="skill-progress-item">
+    <div>
+      <span>Department-wise analysis</span>
+      <strong>Coming soon</strong>
+    </div>
 
-              <div className="progress-track">
-                <div
-                  className="progress-fill"
-                  style={{ width: "18%" }}
-                ></div>
-              </div>
-            </div>
-
-            <div className="skill-progress-item">
-              <div>
-                <span>Electronics & Communication</span>
-                <strong>24% average gap</strong>
-              </div>
-
-              <div className="progress-track">
-                <div
-                  className="progress-fill"
-                  style={{ width: "24%" }}
-                ></div>
-              </div>
-            </div>
-
-            <div className="skill-progress-item">
-              <div>
-                <span>Electrical Engineering</span>
-                <strong>28% average gap</strong>
-              </div>
-
-              <div className="progress-track">
-                <div
-                  className="progress-fill"
-                  style={{ width: "28%" }}
-                ></div>
-              </div>
-            </div>
-
-            <div className="skill-progress-item">
-              <div>
-                <span>Mechanical Engineering</span>
-                <strong>32% average gap</strong>
-              </div>
-
-              <div className="progress-track">
-                <div
-                  className="progress-fill"
-                  style={{ width: "32%" }}
-                ></div>
-              </div>
-            </div>
-          </div>
+    <div className="progress-track">
+      <div
+        className="progress-fill"
+        style={{ width: "0%" }}
+      ></div>
+    </div>
+  </div>
+</div>
         </section>
 
         {/* Recommended Actions */}
@@ -311,58 +261,31 @@ function SkillGapAnalysis() {
           </div>
 
           <div className="partner-list">
-            <div className="partner-row">
-              <div className="partner-logo">1</div>
+  {loading ? (
+    <p>Loading recommendations...</p>
+  ) : data?.skillGaps?.length === 0 ? (
+    <p>No development areas identified yet.</p>
+  ) : (
+    data?.skillGaps?.slice(0, 4).map((item, index) => (
+      <div className="partner-row" key={item.skill}>
+        <div className="partner-logo">
+          {index + 1}
+        </div>
 
-              <div>
-                <strong>System Design Workshop</strong>
-                <span>
-                  Focus on scalable architecture and real-world systems
-                </span>
-              </div>
+        <div>
+          <strong>{item.skill} Development</strong>
+          <span>
+            Recommended based on identified student skill gaps
+          </span>
+        </div>
 
-              <small>High</small>
-            </div>
-
-            <div className="partner-row">
-              <div className="partner-logo">2</div>
-
-              <div>
-                <strong>Cloud & DevOps Training</strong>
-                <span>
-                  Practical cloud deployment and DevOps workflows
-                </span>
-              </div>
-
-              <small>High</small>
-            </div>
-
-            <div className="partner-row">
-              <div className="partner-logo">3</div>
-
-              <div>
-                <strong>Data Analytics Program</strong>
-                <span>
-                  Industry-oriented analytics and visualization skills
-                </span>
-              </div>
-
-              <small>Medium</small>
-            </div>
-
-            <div className="partner-row">
-              <div className="partner-logo">4</div>
-
-              <div>
-                <strong>Professional Communication</strong>
-                <span>
-                  Interview, presentation and workplace communication
-                </span>
-              </div>
-
-              <small>Medium</small>
-            </div>
-          </div>
+        <small>
+          {item.count >= 3 ? "High" : "Medium"}
+        </small>
+      </div>
+    ))
+  )}
+</div>
         </section>
 
         {/* Recent Activity */}
@@ -379,45 +302,30 @@ function SkillGapAnalysis() {
           </div>
 
           <div className="activity-list">
-            <div className="activity-row">
-              <span className="activity-dot"></span>
+  {loading ? (
+    <p>Loading recent activity...</p>
+  ) : data?.skillGaps?.length === 0 ? (
+    <p>No recent skill gap activity.</p>
+  ) : (
+    data.skillGaps.slice(0, 3).map((item) => (
+      <div className="activity-row" key={item.skill}>
+        <span className="activity-dot"></span>
 
-              <div>
-                <strong>
-                  System Design identified as a critical skill gap
-                </strong>
-                <p>Industry alignment analysis</p>
-              </div>
+        <div>
+          <strong>
+            {item.skill} identified as a skill gap
+          </strong>
 
-              <small>Today</small>
-            </div>
+          <p>
+            {item.count} student{item.count !== 1 ? "s" : ""} affected
+          </p>
+        </div>
 
-            <div className="activity-row">
-              <span className="activity-dot"></span>
-
-              <div>
-                <strong>
-                  86 students enrolled in Cloud & DevOps training
-                </strong>
-                <p>Skill development</p>
-              </div>
-
-              <small>Yesterday</small>
-            </div>
-
-            <div className="activity-row">
-              <span className="activity-dot"></span>
-
-              <div>
-                <strong>
-                  Data Analytics gap reduced by 8%
-                </strong>
-                <p>Skill improvement</p>
-              </div>
-
-              <small>3 days ago</small>
-            </div>
-          </div>
+        <small>Current</small>
+      </div>
+    ))
+  )}
+</div>
         </section>
       </main>
     </div>

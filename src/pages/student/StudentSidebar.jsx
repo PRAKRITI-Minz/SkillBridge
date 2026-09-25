@@ -3,6 +3,12 @@ import { NavLink, useNavigate } from "react-router-dom";
 function StudentSidebar() {
   const navigate = useNavigate();
 
+  const handleLogout = () => {
+    localStorage.removeItem("token");
+    localStorage.removeItem("user");
+    navigate("/");
+  };
+
   return (
     <aside className="student-sidebar">
 
@@ -99,7 +105,7 @@ function StudentSidebar() {
       <button
         type="button"
         className="student-logout"
-        onClick={() => navigate("/")}
+        onClick={handleLogout}
       >
         ← Logout
       </button>

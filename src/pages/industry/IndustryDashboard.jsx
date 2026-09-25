@@ -1,286 +1,727 @@
+import { useEffect, useState } from "react";
 import IndustrySidebar from "./IndustrySidebar";
 import "./IndustryDashboard.css";
 
 function IndustryDashboard() {
+  const [opportunities, setOpportunities] = useState([]);
+  const [applications, setApplications] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  const user = JSON.parse(
+    localStorage.getItem("user") || "{}"
+  );
+
+  useEffect(() => {
+    fetchDashboardData();
+  }, []);
+
+  const fetchDashboardData = async () => {
+    try {
+      const token = localStorage.getItem("token");
+
+      const [opportunitiesResponse, applicationsResponse] =
+        await Promise.all([
+          fetch(
+            "http://localhost:5000/api/opportunities",
+            {
+              headers: {
+                Authorization: `Bearer ${token}`,
+              },
+            }
+          ),
+
+          fetch(
+            "http://localhost:5000/api/applications/received",
+            {
+              headers: {
+                Authorization: `Bearer ${token}`,
+              },
+            }
+          ),
+        ]);
+
+      const opportunitiesData =
+        await opportunitiesResponse.json();
+
+      const applicationsData =
+        await applicationsResponse.json();
+
+      if (!opportunitiesResponse.ok) {
+        throw new Error(
+          opportunitiesData.message ||
+            "Failed to fetch opportunities"
+        );
+      }
+
+      if (!applicationsResponse.ok) {
+        throw new Error(
+          applicationsData.message ||
+            "Failed to fetch applications"
+        );
+      }
+
+      setOpportunities(
+        opportunitiesData.opportunities || []
+      );
+
+      setApplications(
+        applicationsData.applications || []
+      );
+    } catch (error) {
+      console.error(
+        "Industry dashboard error:",
+        error
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const activeOpportunities =
+    opportunities.filter(
+      (opportunity) =>
+        opportunity.status === "Open"
+    );
+
+  const totalApplications =
+    applications.length;
+
+  const shortlisted =
+    applications.filter(
+      (application) =>
+        application.status ===
+          "Shortlisted" ||
+        application.status ===
+          "Interview" ||
+        application.status ===
+          "Selected"
+    ).length;
+
+  const interviewed =
+    applications.filter(
+      (application) =>
+        application.status === "Interview" ||
+        application.status === "Selected"
+    ).length;
+
+  const selected =
+    applications.filter(
+      (application) =>
+        application.status === "Selected"
+    ).length;
+
+  const applied =
+    applications.filter(
+      (application) =>
+        application.status === "Applied"
+    ).length;
+
+  const matchingProfiles =
+    applications.filter(
+      (application) =>
+        application.student?.skills?.length > 0
+    ).length;
+
+  const getProgress = (value) => {
+    if (totalApplications === 0) {
+      return 0;
+    }
+
+    return Math.min(
+      100,
+      Math.round(
+        (value / totalApplications) * 100
+      )
+    );
+  };
+
+  const getInitial = (name) => {
+    if (!name) {
+      return "I";
+    }
+
+    return name
+      .charAt(0)
+      .toUpperCase();
+  };
+
+  const getTimeAgo = (date) => {
+    if (!date) {
+      return "";
+    }
+
+    const difference =
+      Date.now() -
+      new Date(date).getTime();
+
+    const minutes = Math.floor(
+      difference / (1000 * 60)
+    );
+
+    const hours = Math.floor(
+      minutes / 60
+    );
+
+    const days = Math.floor(
+      hours / 24
+    );
+
+    if (days > 0) {
+      return `${days} day${
+        days > 1 ? "s" : ""
+      } ago`;
+    }
+
+    if (hours > 0) {
+      return `${hours} hour${
+        hours > 1 ? "s" : ""
+      } ago`;
+    }
+
+    if (minutes > 0) {
+      return `${minutes} minute${
+        minutes > 1 ? "s" : ""
+      } ago`;
+    }
+
+    return "Just now";
+  };
+
   return (
     <div className="industry-page">
       <IndustrySidebar />
 
       <main className="industry-main">
+
+        {/* Header */}
         <header className="industry-header">
           <div>
-            <p className="industry-eyebrow">INDUSTRY PORTAL</p>
-            <h1>Industry Dashboard</h1>
+            <p className="industry-eyebrow">
+              INDUSTRY PORTAL
+            </p>
+
+            <h1>
+              Industry Dashboard
+            </h1>
+
             <p>
-              Connect with skilled talent, manage opportunities and build
-              meaningful academia-industry collaborations.
+              Connect with skilled talent,
+              manage opportunities and build
+              meaningful academia-industry
+              collaborations.
             </p>
           </div>
 
           <div className="industry-profile">
-            <div className="industry-avatar">T</div>
+            <div className="industry-avatar">
+              {getInitial(user.name)}
+            </div>
+
             <div>
-              <strong>TechNova Solutions</strong>
-              <span>Industry Admin</span>
+              <strong>
+                {user.name ||
+                  "Industry Admin"}
+              </strong>
+
+              <span>
+                {user.role ||
+                  "Industry"}
+              </span>
             </div>
           </div>
         </header>
 
         {/* Overview Stats */}
         <section className="industry-stats">
+
           <div className="industry-stat-card">
-            <span className="industry-stat-icon">▤</span>
+            <span className="industry-stat-icon">
+              ▤
+            </span>
+
             <div>
-              <p>Active Opportunities</p>
-              <h2>42</h2>
-              <small>Internships & jobs</small>
+              <p>
+                Active Opportunities
+              </p>
+
+              <h2>
+                {loading
+                  ? "..."
+                  : activeOpportunities.length}
+              </h2>
+
+              <small>
+                Open internships & jobs
+              </small>
             </div>
           </div>
 
           <div className="industry-stat-card">
-            <span className="industry-stat-icon">◯</span>
+            <span className="industry-stat-icon">
+              ◯
+            </span>
+
             <div>
-              <p>Total Applications</p>
-              <h2>386</h2>
-              <small>Across all opportunities</small>
+              <p>
+                Total Applications
+              </p>
+
+              <h2>
+                {loading
+                  ? "..."
+                  : totalApplications}
+              </h2>
+
+              <small>
+                Applications received
+              </small>
             </div>
           </div>
 
           <div className="industry-stat-card">
-            <span className="industry-stat-icon">◇</span>
+            <span className="industry-stat-icon">
+              ◇
+            </span>
+
             <div>
-              <p>Shortlisted Candidates</p>
-              <h2>84</h2>
-              <small>Currently shortlisted</small>
+              <p>
+                Shortlisted Candidates
+              </p>
+
+              <h2>
+                {loading
+                  ? "..."
+                  : shortlisted}
+              </h2>
+
+              <small>
+                Hiring pipeline
+              </small>
             </div>
           </div>
 
           <div className="industry-stat-card">
-            <span className="industry-stat-icon">◆</span>
+            <span className="industry-stat-icon">
+              ◆
+            </span>
+
             <div>
-              <p>Industry Collaborations</p>
-              <h2>18</h2>
-              <small>Active collaborations</small>
+              <p>
+                Selected Candidates
+              </p>
+
+              <h2>
+                {loading
+                  ? "..."
+                  : selected}
+              </h2>
+
+              <small>
+                Successfully selected
+              </small>
             </div>
           </div>
+
         </section>
 
         {/* Recruitment Overview */}
         <section className="industry-grid">
+
           <div className="industry-card">
+
             <div className="industry-card-header">
               <div>
-                <p className="industry-card-label">RECRUITMENT</p>
-                <h2>Hiring Overview</h2>
+                <p className="industry-card-label">
+                  RECRUITMENT
+                </p>
+
+                <h2>
+                  Hiring Overview
+                </h2>
               </div>
 
-              <button className="industry-view-button">
+              <button
+                className="industry-view-button"
+                onClick={() =>
+                  (window.location.href =
+                    "/industry/applications")
+                }
+              >
                 View Applications →
               </button>
             </div>
 
             <div className="industry-progress-list">
+
               <div className="industry-progress-item">
                 <div>
-                  <span>Applications Received</span>
-                  <strong>386</strong>
+                  <span>
+                    Applications Received
+                  </span>
+
+                  <strong>
+                    {totalApplications}
+                  </strong>
                 </div>
 
                 <div className="industry-progress-track">
                   <div
                     className="industry-progress-fill"
-                    style={{ width: "92%" }}
+                    style={{
+                      width: `${getProgress(
+                        totalApplications
+                      )}%`,
+                    }}
                   ></div>
                 </div>
               </div>
 
               <div className="industry-progress-item">
                 <div>
-                  <span>Shortlisted</span>
-                  <strong>84</strong>
+                  <span>
+                    Shortlisted
+                  </span>
+
+                  <strong>
+                    {shortlisted}
+                  </strong>
                 </div>
 
                 <div className="industry-progress-track">
                   <div
                     className="industry-progress-fill"
-                    style={{ width: "64%" }}
+                    style={{
+                      width: `${getProgress(
+                        shortlisted
+                      )}%`,
+                    }}
                   ></div>
                 </div>
               </div>
 
               <div className="industry-progress-item">
                 <div>
-                  <span>Interviewed</span>
-                  <strong>52</strong>
+                  <span>
+                    Interviewed
+                  </span>
+
+                  <strong>
+                    {interviewed}
+                  </strong>
                 </div>
 
                 <div className="industry-progress-track">
                   <div
                     className="industry-progress-fill"
-                    style={{ width: "46%" }}
+                    style={{
+                      width: `${getProgress(
+                        interviewed
+                      )}%`,
+                    }}
                   ></div>
                 </div>
               </div>
 
               <div className="industry-progress-item">
                 <div>
-                  <span>Selected</span>
-                  <strong>24</strong>
+                  <span>
+                    Selected
+                  </span>
+
+                  <strong>
+                    {selected}
+                  </strong>
                 </div>
 
                 <div className="industry-progress-track">
                   <div
                     className="industry-progress-fill"
-                    style={{ width: "30%" }}
+                    style={{
+                      width: `${getProgress(
+                        selected
+                      )}%`,
+                    }}
                   ></div>
                 </div>
               </div>
+
             </div>
           </div>
 
+          {/* Candidate Pipeline */}
           <div className="industry-card">
+
             <div className="industry-card-header">
               <div>
-                <p className="industry-card-label">TALENT</p>
-                <h2>Candidate Pipeline</h2>
+                <p className="industry-card-label">
+                  TALENT
+                </p>
+
+                <h2>
+                  Candidate Pipeline
+                </h2>
               </div>
 
-              <button className="industry-view-button">
+              <button
+                className="industry-view-button"
+                onClick={() =>
+                  (window.location.href =
+                    "/industry/candidates")
+                }
+              >
                 Find Candidates →
               </button>
             </div>
 
             <div className="industry-pipeline">
+
               <div>
-                <span className="pipeline-number">184</span>
-                <span className="pipeline-label">Matching Profiles</span>
+                <span className="pipeline-number">
+                  {matchingProfiles}
+                </span>
+
+                <span className="pipeline-label">
+                  Matching Profiles
+                </span>
               </div>
 
               <div>
-                <span className="pipeline-number">84</span>
-                <span className="pipeline-label">Shortlisted</span>
+                <span className="pipeline-number">
+                  {shortlisted}
+                </span>
+
+                <span className="pipeline-label">
+                  Shortlisted
+                </span>
               </div>
 
               <div>
-                <span className="pipeline-number">38</span>
-                <span className="pipeline-label">Interviews</span>
+                <span className="pipeline-number">
+                  {interviewed}
+                </span>
+
+                <span className="pipeline-label">
+                  Interviews
+                </span>
               </div>
 
               <div>
-                <span className="pipeline-number">24</span>
-                <span className="pipeline-label">Selected</span>
+                <span className="pipeline-number">
+                  {selected}
+                </span>
+
+                <span className="pipeline-label">
+                  Selected
+                </span>
               </div>
+
             </div>
           </div>
+
         </section>
 
         {/* Opportunities */}
         <section className="industry-card">
+
           <div className="industry-card-header">
             <div>
-              <p className="industry-card-label">OPPORTUNITIES</p>
-              <h2>Active Opportunities</h2>
+              <p className="industry-card-label">
+                OPPORTUNITIES
+              </p>
+
+              <h2>
+                Active Opportunities
+              </h2>
             </div>
 
-            <button className="industry-view-button">
+            <button
+              className="industry-view-button"
+              onClick={() =>
+                (window.location.href =
+                  "/industry/manage-opportunities")
+              }
+            >
               Manage All →
             </button>
           </div>
 
           <div className="industry-opportunity-list">
-            <div className="industry-opportunity-row">
-              <div className="industry-opportunity-icon">R</div>
 
-              <div>
-                <strong>Software Development Intern</strong>
-                <span>6 Months · Hybrid · 12 Positions</span>
-              </div>
+            {loading ? (
+              <p>
+                Loading opportunities...
+              </p>
+            ) : activeOpportunities.length ===
+              0 ? (
+              <p>
+                No active opportunities.
+              </p>
+            ) : (
+              activeOpportunities
+                .slice(0, 5)
+                .map((opportunity) => {
 
-              <small>126 Applications</small>
-            </div>
+                  const opportunityApplications =
+                    applications.filter(
+                      (application) =>
+                        application.opportunity
+                          ?._id ===
+                        opportunity._id
+                    ).length;
 
-            <div className="industry-opportunity-row">
-              <div className="industry-opportunity-icon">D</div>
+                  return (
+                    <div
+                      className="industry-opportunity-row"
+                      key={opportunity._id}
+                    >
 
-              <div>
-                <strong>Data Analytics Intern</strong>
-                <span>3 Months · Remote · 8 Positions</span>
-              </div>
+                      <div className="industry-opportunity-icon">
+                        {getInitial(
+                          opportunity.title
+                        )}
+                      </div>
 
-              <small>84 Applications</small>
-            </div>
+                      <div>
+                        <strong>
+                          {opportunity.title}
+                        </strong>
 
-            <div className="industry-opportunity-row">
-              <div className="industry-opportunity-icon">F</div>
+                        <span>
+                          {opportunity.duration ||
+                            "Flexible"}{" "}
+                          ·{" "}
+                          {opportunity.mode ||
+                            "Not specified"}{" "}
+                          ·{" "}
+                          {opportunity.type}
+                        </span>
+                      </div>
 
-              <div>
-                <strong>Frontend Developer</strong>
-                <span>Full-time · On-site · 5 Positions</span>
-              </div>
+                      <small>
+                        {opportunityApplications}{" "}
+                        Applications
+                      </small>
 
-              <small>72 Applications</small>
-            </div>
+                    </div>
+                  );
+                })
+            )}
 
-            <div className="industry-opportunity-row">
-              <div className="industry-opportunity-icon">C</div>
-
-              <div>
-                <strong>Cloud Engineering Intern</strong>
-                <span>4 Months · Hybrid · 6 Positions</span>
-              </div>
-
-              <small>56 Applications</small>
-            </div>
           </div>
         </section>
 
         {/* Skill Demand + Collaboration */}
         <section className="industry-grid">
+
           <div className="industry-card">
+
             <div className="industry-card-header">
               <div>
-                <p className="industry-card-label">SKILL DEMAND</p>
-                <h2>Top Skills in Demand</h2>
+                <p className="industry-card-label">
+                  SKILL DEMAND
+                </p>
+
+                <h2>
+                  Skills in Current Applications
+                </h2>
               </div>
 
-              <button className="industry-view-button">
+              <button
+                className="industry-view-button"
+                onClick={() =>
+                  (window.location.href =
+                    "/industry/candidates")
+                }
+              >
                 Candidate Search →
               </button>
             </div>
 
             <div className="industry-gap-list">
-              <div>
-                <span>React.js</span>
-                <strong>92%</strong>
-              </div>
 
-              <div>
-                <span>Node.js</span>
-                <strong>86%</strong>
-              </div>
+              {(() => {
+                const skillCounts = {};
 
-              <div>
-                <span>Data Structures & Algorithms</span>
-                <strong>82%</strong>
-              </div>
+                applications.forEach(
+                  (application) => {
+                    const skills =
+                      application.student
+                        ?.skills || [];
 
-              <div>
-                <span>SQL</span>
-                <strong>76%</strong>
-              </div>
+                    skills.forEach((skill) => {
+                      const name =
+                        skill.name;
 
-              <div>
-                <span>Cloud Computing</span>
-                <strong>68%</strong>
-              </div>
+                      skillCounts[name] =
+                        (skillCounts[name] ||
+                          0) + 1;
+                    });
+                  }
+                );
+
+                const sortedSkills =
+                  Object.entries(
+                    skillCounts
+                  )
+                    .sort(
+                      (a, b) =>
+                        b[1] - a[1]
+                    )
+                    .slice(0, 5);
+
+                if (
+                  sortedSkills.length ===
+                  0
+                ) {
+                  return (
+                    <div>
+                      <span>
+                        No skill data yet
+                      </span>
+
+                      <strong>—</strong>
+                    </div>
+                  );
+                }
+
+                const maxCount =
+                  sortedSkills[0][1];
+
+                return sortedSkills.map(
+                  ([skill, count]) => (
+                    <div key={skill}>
+                      <span>
+                        {skill}
+                      </span>
+
+                      <strong>
+                        {Math.round(
+                          (count /
+                            maxCount) *
+                            100
+                        )}
+                        %
+                      </strong>
+                    </div>
+                  )
+                );
+              })()}
+
             </div>
           </div>
 
+          {/* Collaboration */}
           <div className="industry-card">
+
             <div className="industry-card-header">
               <div>
-                <p className="industry-card-label">COLLABORATION</p>
-                <h2>Academia Engagement</h2>
+                <p className="industry-card-label">
+                  COLLABORATION
+                </p>
+
+                <h2>
+                  Academia Engagement
+                </h2>
               </div>
 
               <button className="industry-view-button">
@@ -289,101 +730,148 @@ function IndustryDashboard() {
             </div>
 
             <div className="industry-gap-list">
+
               <div>
-                <span>Live Projects</span>
-                <strong>08</strong>
+                <span>
+                  Live Projects
+                </span>
+
+                <strong>
+                  —
+                </strong>
               </div>
 
               <div>
-                <span>Mentorship Programs</span>
-                <strong>04</strong>
+                <span>
+                  Mentorship Programs
+                </span>
+
+                <strong>
+                  —
+                </strong>
               </div>
 
               <div>
-                <span>Workshops</span>
-                <strong>06</strong>
+                <span>
+                  Workshops
+                </span>
+
+                <strong>
+                  —
+                </strong>
               </div>
 
               <div>
-                <span>Research Projects</span>
-                <strong>03</strong>
+                <span>
+                  Research Projects
+                </span>
+
+                <strong>
+                  —
+                </strong>
               </div>
 
               <div>
-                <span>Innovation Challenges</span>
-                <strong>05</strong>
+                <span>
+                  Innovation Challenges
+                </span>
+
+                <strong>
+                  —
+                </strong>
               </div>
+
             </div>
           </div>
+
         </section>
 
         {/* Recent Activity */}
         <section className="industry-card industry-activity-card">
+
           <div className="industry-card-header">
             <div>
-              <p className="industry-card-label">RECENT ACTIVITY</p>
-              <h2>Industry Updates</h2>
+              <p className="industry-card-label">
+                RECENT ACTIVITY
+              </p>
+
+              <h2>
+                Industry Updates
+              </h2>
             </div>
 
-            <button className="industry-view-button">
+            <button
+              className="industry-view-button"
+              onClick={() =>
+                (window.location.href =
+                  "/industry/applications")
+              }
+            >
               View All →
             </button>
           </div>
 
           <div className="industry-activity-list">
-            <div className="industry-activity-row">
-              <span className="industry-activity-dot"></span>
 
-              <div>
-                <strong>
-                  24 candidates were shortlisted for technical interviews
-                </strong>
-                <p>Recruitment activity</p>
+            {applications.length === 0 ? (
+              <div className="industry-activity-row">
+                <span className="industry-activity-dot"></span>
+
+                <div>
+                  <strong>
+                    No applications yet
+                  </strong>
+
+                  <p>
+                    Application activity will
+                    appear here.
+                  </p>
+                </div>
               </div>
+            ) : (
+              [...applications]
+                .sort(
+                  (a, b) =>
+                    new Date(b.updatedAt) -
+                    new Date(a.updatedAt)
+                )
+                .slice(0, 4)
+                .map((application) => (
+                  <div
+                    className="industry-activity-row"
+                    key={application._id}
+                  >
+                    <span className="industry-activity-dot"></span>
 
-              <small>Today</small>
-            </div>
+                    <div>
+                      <strong>
+                        {application.student
+                          ?.name ||
+                          "Student"}{" "}
+                        —{" "}
+                        {application.status}
+                      </strong>
 
-            <div className="industry-activity-row">
-              <span className="industry-activity-dot"></span>
+                      <p>
+                        {application.opportunity
+                          ?.title ||
+                          "Opportunity"}
+                      </p>
+                    </div>
 
-              <div>
-                <strong>
-                  Software Development Intern received 42 new applications
-                </strong>
-                <p>Opportunity activity</p>
-              </div>
+                    <small>
+                      {getTimeAgo(
+                        application.updatedAt ||
+                          application.createdAt
+                      )}
+                    </small>
+                  </div>
+                ))
+            )}
 
-              <small>Yesterday</small>
-            </div>
-
-            <div className="industry-activity-row">
-              <span className="industry-activity-dot"></span>
-
-              <div>
-                <strong>
-                  New live project collaboration started with academia
-                </strong>
-                <p>Academia-industry collaboration</p>
-              </div>
-
-              <small>2 days ago</small>
-            </div>
-
-            <div className="industry-activity-row">
-              <span className="industry-activity-dot"></span>
-
-              <div>
-                <strong>
-                  18 new student profiles matched your hiring requirements
-                </strong>
-                <p>Candidate matching</p>
-              </div>
-
-              <small>3 days ago</small>
-            </div>
           </div>
         </section>
+
       </main>
     </div>
   );

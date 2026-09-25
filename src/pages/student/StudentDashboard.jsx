@@ -1,10 +1,150 @@
+import { useEffect, useState } from "react";
 import StudentSidebar from "./StudentSidebar";
 import "./StudentDashboard.css";
 
 function StudentDashboard() {
+  const [user, setUser] = useState(null);
+  const [skills, setSkills] = useState([]);
+  const [recommendations, setRecommendations] = useState([]);
+  const [applications, setApplications] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  const token = localStorage.getItem("token");
+
+  useEffect(() => {
+    const fetchDashboardData = async () => {
+      try {
+        const [userResponse, recommendationResponse, applicationResponse] =
+          await Promise.all([
+            fetch("http://localhost:5000/api/users/me", {
+              headers: {
+                Authorization: `Bearer ${token}`,
+              },
+            }),
+
+            fetch("http://localhost:5000/api/recommendations/student", {
+              headers: {
+                Authorization: `Bearer ${token}`,
+              },
+            }),
+
+            fetch("http://localhost:5000/api/applications/my", {
+              headers: {
+                Authorization: `Bearer ${token}`,
+              },
+            }),
+          ]);
+
+        const userData = await userResponse.json();
+        const recommendationData = await recommendationResponse.json();
+        const applicationData = await applicationResponse.json();
+
+        if (userResponse.ok) {
+          setUser(userData.user || userData);
+          setSkills(userData.user?.skills || userData.skills || []);
+        }
+
+        if (recommendationResponse.ok) {
+          setRecommendations(
+            recommendationData.recommendations || []
+          );
+        }
+
+        if (applicationResponse.ok) {
+          setApplications(
+            applicationData.applications || []
+          );
+        }
+      } catch (error) {
+        console.error("Student dashboard error:", error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    if (token) {
+      fetchDashboardData();
+    } else {
+      setLoading(false);
+    }
+  }, [token]);
+
+  const getSkillPercentage = (level) => {
+    switch (level) {
+      case "Expert":
+        return 100;
+      case "Advanced":
+        return 85;
+      case "Intermediate":
+        return 65;
+      case "Beginner":
+        return 35;
+      default:
+        return 25;
+    }
+  };
+
+  const getSkillStatus = (percentage) => {
+    if (percentage >= 80) return "Strong";
+    if (percentage >= 60) return "Developing";
+    if (percentage >= 40) return "Needs Improvement";
+    return "Skill Gap";
+  };
+
+  const totalSkills = skills.length;
+
+  const shortlisted = applications.filter(
+    (application) =>
+      application.status === "Shortlisted"
+  ).length;
+
+  const interviewed = applications.filter(
+    (application) =>
+      application.status === "Interview"
+  ).length;
+
+  const selected = applications.filter(
+    (application) =>
+      application.status === "Selected"
+  ).length;
+
+  const readiness =
+    totalSkills > 0
+      ? Math.min(100, totalSkills * 20)
+      : 0;
+
+  const topRecommendations = recommendations.slice(0, 3);
+
+  const recentApplications = applications.slice(0, 3);
+
+  const studentName =
+    user?.name ||
+    JSON.parse(localStorage.getItem("user") || "{}")?.name ||
+    "Student";
+
+  const firstName = studentName.split(" ")[0];
+
+  if (loading) {
+    return (
+      <div className="student-dashboard">
+        <StudentSidebar />
+
+        <main className="student-main">
+          <div
+            style={{
+              padding: "40px",
+              fontSize: "18px",
+            }}
+          >
+            Loading dashboard...
+          </div>
+        </main>
+      </div>
+    );
+  }
+
   return (
     <div className="student-dashboard">
-
       <StudentSidebar />
 
       <main className="student-main">
@@ -12,14 +152,13 @@ function StudentDashboard() {
         {/* ================= HEADER ================= */}
 
         <header className="student-header">
-
           <div>
             <p className="student-eyebrow">
               STUDENT PORTAL
             </p>
 
             <h1>
-              Welcome back, <span>Student.</span>
+              Welcome back, <span>{firstName}.</span>
             </h1>
 
             <p className="student-header-description">
@@ -30,15 +169,20 @@ function StudentDashboard() {
 
           <div className="student-profile-mini">
             <div className="student-avatar">
-              S
+              {firstName.charAt(0).toUpperCase()}
             </div>
 
             <div>
-              <strong>Student Name</strong>
-              <span>CSE • 2nd Year</span>
+              <strong>{studentName}</strong>
+
+              <span>
+                {user?.department || "Student"}
+                {user?.institution
+                  ? ` • ${user.institution}`
+                  : ""}
+              </span>
             </div>
           </div>
-
         </header>
 
 
@@ -62,27 +206,54 @@ function StudentDashboard() {
           <div className="student-stats-grid">
 
             <div className="student-stat-card">
-              <span>OVERALL READINESS</span>
-              <strong>68%</strong>
-              <small>+8% this month</small>
+              <span>PROFILE READINESS</span>
+
+              <strong>
+                {readiness}%
+              </strong>
+
+              <small>
+                Based on your skills
+              </small>
             </div>
 
-            <div className="student-stat-card">
-              <span>TECHNICAL SKILLS</span>
-              <strong>72%</strong>
-              <small>Good progress</small>
-            </div>
 
             <div className="student-stat-card">
-              <span>SOFT SKILLS</span>
-              <strong>64%</strong>
-              <small>Needs improvement</small>
+              <span>SKILLS ADDED</span>
+
+              <strong>
+                {totalSkills}
+              </strong>
+
+              <small>
+                Skills in your profile
+              </small>
             </div>
 
+
             <div className="student-stat-card">
-              <span>SKILLS VERIFIED</span>
-              <strong>08</strong>
-              <small>Out of 12 skills</small>
+              <span>APPLICATIONS</span>
+
+              <strong>
+                {applications.length}
+              </strong>
+
+              <small>
+                Opportunities applied to
+              </small>
+            </div>
+
+
+            <div className="student-stat-card">
+              <span>SELECTED</span>
+
+              <strong>
+                {selected}
+              </strong>
+
+              <small>
+                Successful applications
+              </small>
             </div>
 
           </div>
@@ -102,15 +273,17 @@ function StudentDashboard() {
               </p>
 
               <h2>
-                Your Skill Gaps
+                Your Skills
               </h2>
             </div>
 
             <button
               className="student-outline-button"
-              onClick={() => window.location.href = "/student/skills"}
+              onClick={() =>
+                window.location.href = "/student/skills"
+              }
             >
-              View All Skills →
+              Manage Skills →
             </button>
 
           </div>
@@ -118,80 +291,61 @@ function StudentDashboard() {
 
           <div className="student-skill-grid">
 
-            <div className="student-skill-card">
+            {skills.length === 0 ? (
 
-              <div className="student-skill-top">
-                <strong>React</strong>
-                <span>82%</span>
+              <div className="student-skill-card">
+                <strong>
+                  No skills added yet
+                </strong>
+
+                <small>
+                  Add your skills to unlock personalized
+                  opportunity recommendations.
+                </small>
               </div>
 
-              <div className="student-progress">
-                <div
-                  className="student-progress-fill"
-                  style={{ width: "82%" }}
-                ></div>
-              </div>
+            ) : (
 
-              <small>Strong</small>
+              skills.slice(0, 4).map((skill, index) => {
 
-            </div>
+                const percentage =
+                  getSkillPercentage(skill.level);
 
+                return (
+                  <div
+                    className="student-skill-card"
+                    key={`${skill.name}-${index}`}
+                  >
 
-            <div className="student-skill-card">
+                    <div className="student-skill-top">
+                      <strong>
+                        {skill.name}
+                      </strong>
 
-              <div className="student-skill-top">
-                <strong>Node.js</strong>
-                <span>61%</span>
-              </div>
+                      <span>
+                        {percentage}%
+                      </span>
+                    </div>
 
-              <div className="student-progress">
-                <div
-                  className="student-progress-fill"
-                  style={{ width: "61%" }}
-                ></div>
-              </div>
+                    <div className="student-progress">
+                      <div
+                        className="student-progress-fill"
+                        style={{
+                          width: `${percentage}%`,
+                        }}
+                      ></div>
+                    </div>
 
-              <small>Developing</small>
+                    <small>
+                      {skill.level || "Beginner"} •{" "}
+                      {getSkillStatus(percentage)}
+                    </small>
 
-            </div>
+                  </div>
+                );
+              })
 
-
-            <div className="student-skill-card">
-
-              <div className="student-skill-top">
-                <strong>SQL</strong>
-                <span>45%</span>
-              </div>
-
-              <div className="student-progress">
-                <div
-                  className="student-progress-fill"
-                  style={{ width: "45%" }}
-                ></div>
-              </div>
-
-              <small>Needs Improvement</small>
-
-            </div>
-
-
-            <div className="student-skill-card">
-
-              <div className="student-skill-top">
-                <strong>System Design</strong>
-                <span>38%</span>
-              </div>
-
-              <div className="student-progress">
-                <div
-                  className="student-progress-fill"
-                  style={{ width: "38%" }}
-                ></div>
-              </div>
-
-              <small>Skill Gap</small>
-
-            </div>
+            )}
 
           </div>
 
@@ -216,7 +370,10 @@ function StudentDashboard() {
 
             <button
               className="student-outline-button"
-              onClick={() => window.location.href = "/student/opportunities"}
+              onClick={() =>
+                window.location.href =
+                  "/student/opportunities"
+              }
             >
               View All →
             </button>
@@ -226,112 +383,93 @@ function StudentDashboard() {
 
           <div className="student-opportunity-grid">
 
-            <div className="student-opportunity-card">
+            {topRecommendations.length === 0 ? (
 
-              <div className="student-card-icon">
-                ◇
-              </div>
+              <div className="student-opportunity-card">
+                <div className="student-opportunity-content">
 
-              <div className="student-opportunity-content">
+                  <span className="student-opportunity-type">
+                    OPPORTUNITIES
+                  </span>
 
-                <span className="student-opportunity-type">
-                  INTERNSHIP
-                </span>
+                  <h3>
+                    No recommendations yet
+                  </h3>
 
-                <h3>
-                  Frontend Developer Intern
-                </h3>
+                  <p>
+                    Add more skills to your profile
+                    to receive personalized opportunities.
+                  </p>
 
-                <p>
-                  TechNova Solutions
-                </p>
-
-                <div className="student-tag-row">
-                  <span>React</span>
-                  <span>JavaScript</span>
-                  <span>Git</span>
                 </div>
-
               </div>
 
-              <div className="student-match">
-                <strong>87%</strong>
-                <span>Match</span>
-              </div>
+            ) : (
 
-            </div>
+              topRecommendations.map((item, index) => {
 
+                const opportunity =
+                  item.opportunity;
 
-            <div className="student-opportunity-card">
+                return (
+                  <div
+                    className="student-opportunity-card"
+                    key={opportunity._id}
+                  >
 
-              <div className="student-card-icon">
-                ◆
-              </div>
+                    <div className="student-card-icon">
+                      {index === 0
+                        ? "◇"
+                        : index === 1
+                        ? "◆"
+                        : "▣"}
+                    </div>
 
-              <div className="student-opportunity-content">
+                    <div className="student-opportunity-content">
 
-                <span className="student-opportunity-type">
-                  INTERNSHIP
-                </span>
+                      <span className="student-opportunity-type">
+                        {opportunity.type?.toUpperCase()}
+                      </span>
 
-                <h3>
-                  Full Stack Development Intern
-                </h3>
+                      <h3>
+                        {opportunity.title}
+                      </h3>
 
-                <p>
-                  InnovateX Labs
-                </p>
+                      <p>
+                        {opportunity.organization}
+                      </p>
 
-                <div className="student-tag-row">
-                  <span>React</span>
-                  <span>Node</span>
-                  <span>MongoDB</span>
-                </div>
+                      <div className="student-tag-row">
 
-              </div>
+                        {opportunity.skillsRequired
+                          ?.slice(0, 3)
+                          .map((skill, skillIndex) => (
+                            <span key={skillIndex}>
+                              {skill}
+                            </span>
+                          ))}
 
-              <div className="student-match">
-                <strong>81%</strong>
-                <span>Match</span>
-              </div>
+                      </div>
 
-            </div>
+                    </div>
 
+                    <div className="student-match">
 
-            <div className="student-opportunity-card">
+                      <strong>
+                        {item.matchPercentage}%
+                      </strong>
 
-              <div className="student-card-icon">
-                ▣
-              </div>
+                      <span>
+                        Match
+                      </span>
 
-              <div className="student-opportunity-content">
+                    </div>
 
-                <span className="student-opportunity-type">
-                  INTERNSHIP
-                </span>
+                  </div>
+                );
+              })
 
-                <h3>
-                  Software Development Intern
-                </h3>
-
-                <p>
-                  DataSphere Technologies
-                </p>
-
-                <div className="student-tag-row">
-                  <span>C++</span>
-                  <span>DSA</span>
-                  <span>SQL</span>
-                </div>
-
-              </div>
-
-              <div className="student-match">
-                <strong>74%</strong>
-                <span>Match</span>
-              </div>
-
-            </div>
+            )}
 
           </div>
 
@@ -351,20 +489,29 @@ function StudentDashboard() {
               </p>
 
               <h2>
-                Strengthen your backend skills.
+                {recommendations[0]?.missingSkills?.length
+                  ? `Strengthen ${recommendations[0].missingSkills[0]} skills.`
+                  : "Keep building your skill profile."}
               </h2>
 
               <p>
-                Your current Node.js proficiency is 61%.
-                Complete the recommended backend learning path
-                to improve your career readiness.
+
+                {recommendations[0]?.missingSkills?.length
+                  ? `Your top opportunity is missing ${recommendations[0].missingSkills.join(
+                      ", "
+                    )}. Developing these skills can improve your match.`
+                  : "Add skills and explore opportunities to receive personalized learning recommendations."}
+
               </p>
 
             </div>
 
             <button
               className="student-primary-button"
-              onClick={() => window.location.href = "/student/learning"}
+              onClick={() =>
+                window.location.href =
+                  "/student/learning"
+              }
             >
               View Learning Path →
             </button>
@@ -381,6 +528,7 @@ function StudentDashboard() {
           <div className="student-section-heading">
 
             <div>
+
               <p className="student-label">
                 APPLICATIONS
               </p>
@@ -388,11 +536,15 @@ function StudentDashboard() {
               <h2>
                 Recent Applications
               </h2>
+
             </div>
 
             <button
               className="student-outline-button"
-              onClick={() => window.location.href = "/student/applications"}
+              onClick={() =>
+                window.location.href =
+                  "/student/applications"
+              }
             >
               View All →
             </button>
@@ -402,53 +554,81 @@ function StudentDashboard() {
 
           <div className="student-application-list">
 
-            <div className="student-application-row">
+            {recentApplications.length === 0 ? (
 
-              <div>
-                <strong>Frontend Developer Intern</strong>
-                <span>TechNova Solutions</span>
+              <div className="student-application-row">
+
+                <div>
+                  <strong>
+                    No applications yet
+                  </strong>
+
+                  <span>
+                    Explore opportunities and apply
+                    to start your career journey.
+                  </span>
+                </div>
+
               </div>
 
-              <span className="student-status review">
-                Under Review
-              </span>
+            ) : (
 
-            </div>
+              recentApplications.map((application) => {
 
+                const opportunity =
+                  application.opportunity || {};
 
-            <div className="student-application-row">
+                const status =
+                  application.status || "Applied";
 
-              <div>
-                <strong>Backend Developer Intern</strong>
-                <span>InnovateX Labs</span>
-              </div>
+                const statusClass =
+                  status === "Shortlisted"
+                    ? "shortlisted"
+                    : status === "Interview"
+                    ? "review"
+                    : status === "Selected"
+                    ? "shortlisted"
+                    : status === "Rejected"
+                    ? "review"
+                    : "applied";
 
-              <span className="student-status shortlisted">
-                Shortlisted
-              </span>
+                return (
+                  <div
+                    className="student-application-row"
+                    key={application._id}
+                  >
 
-            </div>
+                    <div>
 
+                      <strong>
+                        {opportunity.title ||
+                          "Opportunity"}
+                      </strong>
 
-            <div className="student-application-row">
+                      <span>
+                        {opportunity.organization ||
+                          "Organization"}
+                      </span>
 
-              <div>
-                <strong>Software Development Intern</strong>
-                <span>DataSphere Technologies</span>
-              </div>
+                    </div>
 
-              <span className="student-status applied">
-                Applied
-              </span>
+                    <span
+                      className={`student-status ${statusClass}`}
+                    >
+                      {status}
+                    </span>
 
-            </div>
+                  </div>
+                );
+              })
+
+            )}
 
           </div>
 
         </section>
 
       </main>
-
     </div>
   );
 }
