@@ -1,34 +1,42 @@
 import { useEffect, useState } from "react";
 import InstitutionSidebar from "./InstitutionSidebar";
+import "./InstitutionDashboard.css";
 
 function SkillAnalytics() {
   const [data, setData] = useState(null);
+  const [institutionUser, setInstitutionUser] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
   useEffect(() => {
+    const token = localStorage.getItem("token");
+
+    if (!token) {
+      setError("Please login again.");
+      setLoading(false);
+      return;
+    }
+
+    const headers = {
+      Authorization: `Bearer ${token}`,
+    };
+
     const fetchSkillAnalytics = async () => {
       try {
-        const token = localStorage.getItem("token");
-
-        if (!token) {
-          throw new Error("Please login again.");
-        }
-
         const response = await fetch(
-          "http://localhost:5000/api/dashboard/institution/skills",
+          "http://localhost:5000/api/analytics/institution/skills",
           {
-            headers: {
-              Authorization: `Bearer ${token}`,
-            },
-          }
+            method: "GET",
+            headers,
+          },
         );
 
         const result = await response.json();
 
         if (!response.ok) {
           throw new Error(
-            result.message || "Failed to fetch skill analytics."
+            result.message ||
+              "Failed to fetch skill analytics.",
           );
         }
 
@@ -36,23 +44,128 @@ function SkillAnalytics() {
       } catch (err) {
         console.error("Skill analytics error:", err);
         setError(err.message);
-      } finally {
-        setLoading(false);
       }
     };
 
-    fetchSkillAnalytics();
+    const fetchInstitutionUser = async () => {
+      try {
+        const response = await fetch(
+          "http://localhost:5000/api/users/me",
+          {
+            method: "GET",
+            headers,
+          },
+        );
+
+        const result = await response.json();
+
+        if (!response.ok) {
+          throw new Error(
+            result.message ||
+              "Failed to fetch institution profile.",
+          );
+        }
+
+        setInstitutionUser(result.user || null);
+      } catch (err) {
+        console.error(
+          "Institution profile error:",
+          err,
+        );
+      }
+    };
+
+    const loadData = async () => {
+      setLoading(true);
+
+      await Promise.all([
+        fetchSkillAnalytics(),
+        fetchInstitutionUser(),
+      ]);
+
+      setLoading(false);
+    };
+
+    loadData();
   }, []);
 
-  const skills = data?.skills || [];
+  const summary = data?.summary || {};
+
+  const technicalSkills = data?.technicalSkills || [];
+
+  const professionalSkills =
+    data?.professionalSkills || [];
+
+  const topSkills = data?.topSkills || [];
+
+  const skillGaps = data?.skillGaps || [];
+
+  const departments = data?.departments || [];
+
+  const institutionName =
+    institutionUser?.institution ||
+    "Institution";
+
+  const institutionAdminName =
+    institutionUser?.name ||
+    "Institution Admin";
+
+  const institutionInitial =
+    institutionName.charAt(0).toUpperCase() || "I";
+
+  /*
+    Total unique skill names.
+
+    The backend provides technicalSkills and
+    professionalSkills separately, so we combine them
+    and remove duplicate names.
+  */
+
+  const uniqueSkillNames = new Set(
+    [
+      ...technicalSkills,
+      ...professionalSkills,
+    ].map((skill) => skill.name?.toLowerCase()),
+  );
+
+  const skillsTracked = uniqueSkillNames.size;
+
+  const studentsWithSkills =
+    summary.studentsWithSkills || 0;
+
+  const totalStudents =
+    summary.totalStudents || 0;
+
+  const totalSkillRecords =
+    summary.totalSkillRecords || 0;
+
+  const totalSkillGaps =
+    summary.totalSkillGaps || 0;
+
+  const skillCoveragePercentage =
+    totalStudents > 0
+      ? Math.round(
+          (studentsWithSkills / totalStudents) * 100,
+        )
+      : 0;
+
+  const goToSkillGapAnalysis = () => {
+    window.location.href =
+      "/institution/skill-gaps";
+  };
+
+  const goToStudentAnalytics = () => {
+    window.location.href =
+      "/institution/students";
+  };
 
   return (
     <div className="institution-page">
       <InstitutionSidebar />
 
       <main className="institution-main">
+        {/* ================= HEADER ================= */}
 
-        {/* HEADER */}
         <header className="institution-header">
           <div>
             <p className="institution-eyebrow">
@@ -62,20 +175,30 @@ function SkillAnalytics() {
             <h1>Skill Analytics</h1>
 
             <p>
-              Track student skill development and understand
-              the institution's current competency landscape.
+              Track student skill development and
+              understand the institution's current
+              competency landscape.
             </p>
           </div>
 
           <div className="institution-profile">
-            <div className="institution-avatar">I</div>
+            <div className="institution-avatar">
+              {institutionInitial}
+            </div>
 
             <div>
-              <strong>IIT (ISM) Dhanbad</strong>
-              <span>Institution Admin</span>
+              <strong>
+                {institutionName}
+              </strong>
+
+              <span>
+                {institutionAdminName}
+              </span>
             </div>
           </div>
         </header>
+
+        {/* ================= ERROR ================= */}
 
         {error && (
           <div className="dashboard-error">
@@ -83,27 +206,37 @@ function SkillAnalytics() {
           </div>
         )}
 
-        {/* OVERVIEW STATS */}
+        {/* ================= OVERVIEW STATS ================= */}
+
         <section className="institution-stats">
+          {/* SKILLS TRACKED */}
 
           <div className="institution-stat-card">
-            <span className="stat-icon">◇</span>
+            <span className="stat-icon">
+              ◇
+            </span>
 
             <div>
               <p>Skills Tracked</p>
 
               <h2>
-                {loading ? "..." : skills.length}
+                {loading
+                  ? "..."
+                  : skillsTracked}
               </h2>
 
               <small>
-                Across student profiles
+                Unique skills across student profiles
               </small>
             </div>
           </div>
 
+          {/* STUDENTS WITH SKILLS */}
+
           <div className="institution-stat-card">
-            <span className="stat-icon">◆</span>
+            <span className="stat-icon">
+              ◆
+            </span>
 
             <div>
               <p>Students With Skills</p>
@@ -111,19 +244,21 @@ function SkillAnalytics() {
               <h2>
                 {loading
                   ? "..."
-                  : skills.length > 0
-                  ? Math.max(...skills.map((s) => s.count))
-                  : 0}
+                  : studentsWithSkills}
               </h2>
 
               <small>
-                Highest tracked skill count
+                Students with recorded competencies
               </small>
             </div>
           </div>
 
+          {/* TOTAL SKILL RECORDS */}
+
           <div className="institution-stat-card">
-            <span className="stat-icon">◯</span>
+            <span className="stat-icon">
+              ◯
+            </span>
 
             <div>
               <p>Total Skill Records</p>
@@ -131,161 +266,203 @@ function SkillAnalytics() {
               <h2>
                 {loading
                   ? "..."
-                  : skills.reduce(
-                      (total, skill) =>
-                        total + skill.count,
-                      0
-                    )}
+                  : totalSkillRecords}
               </h2>
 
               <small>
-                Across all students
+                Technical + professional records
               </small>
             </div>
           </div>
+
+          {/* SKILL GAP RECORDS */}
 
           <div className="institution-stat-card">
-            <span className="stat-icon">▤</span>
+            <span className="stat-icon">
+              ▤
+            </span>
 
             <div>
-              <p>Critical Skill Gaps</p>
+              <p>Skill Gap Records</p>
 
               <h2>
-                {loading ? "..." : 0}
+                {loading
+                  ? "..."
+                  : totalSkillGaps}
               </h2>
 
               <small>
-                Based on current student data
+                Gaps identified across student profiles
               </small>
             </div>
           </div>
-
         </section>
 
-        {/* CORE SKILLS */}
-        <section className="institution-card">
+        {/* ================= CORE SKILLS ================= */}
 
+        <section className="institution-card">
           <div className="institution-card-header">
             <div>
               <p className="card-label">
                 CORE COMPETENCIES
               </p>
 
-              <h2>Institution Skill Profile</h2>
+              <h2>
+                Institution Skill Profile
+              </h2>
             </div>
 
-            <button className="view-button">
-              Full Skill Report →
+            <button
+              className="view-button"
+              onClick={goToStudentAnalytics}
+            >
+              Student Analytics →
             </button>
           </div>
 
+          {/* SKILL COVERAGE */}
+
           <div className="skill-progress-list">
+            <div className="skill-progress-item">
+              <div>
+                <span>
+                  Student Skill Coverage
+                </span>
+
+                <strong>
+                  {skillCoveragePercentage}%
+                </strong>
+              </div>
+
+              <div className="progress-track">
+                <div
+                  className="progress-fill"
+                  style={{
+                    width: `${skillCoveragePercentage}%`,
+                  }}
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* TECHNICAL SKILLS */}
+
+          <div
+            className="skill-progress-list"
+            style={{ marginTop: "22px" }}
+          >
+            <p className="card-label">
+              TECHNICAL SKILLS
+            </p>
 
             {loading ? (
-              <p>Loading skills...</p>
-            ) : skills.length === 0 ? (
+              <p>Loading technical skills...</p>
+            ) : technicalSkills.length === 0 ? (
               <p>
-                No student skills have been added yet.
+                No technical skill data available yet.
               </p>
             ) : (
-              skills.slice(0, 5).map((skill) => {
+              technicalSkills
+                .slice(0, 7)
+                .map((skill) => {
+                  const percentage =
+                    totalStudents > 0
+                      ? Math.round(
+                          (skill.count /
+                            totalStudents) *
+                            100,
+                        )
+                      : 0;
 
-                const percentage =
-                  data?.totalStudents > 0
-                    ? Math.round(
-                        (skill.count /
-                          data.totalStudents) *
-                          100
-                      )
-                    : 0;
+                  return (
+                    <div
+                      className="skill-progress-item"
+                      key={`technical-${skill.name}`}
+                    >
+                      <div>
+                        <span>
+                          {skill.name}
+                        </span>
 
-                return (
-                  <div
-                    className="skill-progress-item"
-                    key={skill.name}
-                  >
-                    <div>
-                      <span>{skill.name}</span>
+                        <strong>
+                          {skill.count} student
+                          {skill.count === 1
+                            ? ""
+                            : "s"}{" "}
+                          · {percentage}%
+                        </strong>
+                      </div>
 
-                      <strong>
-                        {percentage}%
-                      </strong>
+                      <div className="progress-track">
+                        <div
+                          className="progress-fill"
+                          style={{
+                            width: `${percentage}%`,
+                          }}
+                        />
+                      </div>
                     </div>
-
-                    <div className="progress-track">
-                      <div
-                        className="progress-fill"
-                        style={{
-                          width: `${percentage}%`,
-                        }}
-                      ></div>
-                    </div>
-                  </div>
-                );
-              })
+                  );
+                })
             )}
-
           </div>
         </section>
 
-        {/* SKILL GAPS + TRENDING */}
+        {/* ================= PROFESSIONAL + TOP SKILLS ================= */}
+
         <section className="institution-grid">
+          {/* PROFESSIONAL SKILLS */}
 
-          {/* SKILL GAPS */}
           <div className="institution-card">
-
             <div className="institution-card-header">
               <div>
                 <p className="card-label">
-                  SKILL GAPS
+                  PROFESSIONAL SKILLS
                 </p>
 
-                <h2>Priority Skill Gaps</h2>
+                <h2>
+                  Soft Skill Profile
+                </h2>
               </div>
-
-              <button className="view-button">
-                Analyze →
-              </button>
             </div>
 
             <div className="gap-list">
+              {loading ? (
+                <p>
+                  Loading professional skills...
+                </p>
+              ) : professionalSkills.length === 0 ? (
+                <p>
+                  No professional skill data available
+                  yet.
+                </p>
+              ) : (
+                professionalSkills
+                  .slice(0, 7)
+                  .map((skill) => (
+                    <div
+                      className="gap-row"
+                      key={`professional-${skill.name}`}
+                    >
+                      <span>
+                        {skill.name}
+                      </span>
 
-              <div className="gap-row">
-                <span>
-                  Skill-gap analysis
-                </span>
-
-                <strong>
-                  Available
-                </strong>
-              </div>
-
-              <div className="gap-row">
-                <span>
-                  Student skill gaps
-                </span>
-
-                <strong>
-                  Live
-                </strong>
-              </div>
-
-              <div className="gap-row">
-                <span>
-                  Development tracking
-                </span>
-
-                <strong>
-                  Active
-                </strong>
-              </div>
-
+                      <strong>
+                        {skill.count} student
+                        {skill.count === 1
+                          ? ""
+                          : "s"}
+                      </strong>
+                    </div>
+                  ))
+              )}
             </div>
           </div>
 
-          {/* TRENDING */}
-          <div className="institution-card">
+          {/* TOP SKILLS */}
 
+          <div className="institution-card">
             <div className="institution-card-header">
               <div>
                 <p className="card-label">
@@ -297,108 +474,220 @@ function SkillAnalytics() {
             </div>
 
             <div className="gap-list">
-
-              {skills.length === 0 ? (
-                <p>No skill data available.</p>
+              {loading ? (
+                <p>
+                  Loading top skills...
+                </p>
+              ) : topSkills.length === 0 ? (
+                <p>
+                  No skill data available.
+                </p>
               ) : (
-                skills.slice(0, 5).map((skill) => (
-                  <div
-                    className="gap-row"
-                    key={skill.name}
-                  >
-                    <span>{skill.name}</span>
+                topSkills
+                  .slice(0, 7)
+                  .map((skill) => (
+                    <div
+                      className="gap-row"
+                      key={`top-${skill.name}`}
+                    >
+                      <span>
+                        {skill.name}
+                      </span>
 
-                    <strong>
-                      {skill.count} students
-                    </strong>
-                  </div>
-                ))
+                      <strong>
+                        {skill.count} student
+                        {skill.count === 1
+                          ? ""
+                          : "s"}
+                      </strong>
+                    </div>
+                  ))
               )}
-
             </div>
           </div>
-
         </section>
 
-        {/* DEPARTMENT COMPARISON */}
-        <section className="institution-card">
+        {/* ================= SKILL GAPS ================= */}
 
+        <section className="institution-card">
           <div className="institution-card-header">
             <div>
               <p className="card-label">
-                STUDENT SKILLS
+                SKILL GAPS
               </p>
 
-              <h2>Skill Distribution</h2>
+              <h2>Priority Skill Gaps</h2>
+            </div>
+
+            <button
+              className="view-button"
+              onClick={goToSkillGapAnalysis}
+            >
+              Analyze →
+            </button>
+          </div>
+
+          <div className="gap-list">
+            {loading ? (
+              <p>
+                Loading skill gaps...
+              </p>
+            ) : skillGaps.length === 0 ? (
+              <p>
+                No skill-gap data available yet.
+              </p>
+            ) : (
+              skillGaps
+                .slice(0, 10)
+                .map((gap) => {
+                  const percentage =
+                    totalStudents > 0
+                      ? Math.round(
+                          (gap.count /
+                            totalStudents) *
+                            100,
+                        )
+                      : 0;
+
+                  return (
+                    <div
+                      className="gap-row"
+                      key={gap.skill}
+                    >
+                      <span>
+                        {gap.skill}
+                      </span>
+
+                      <strong>
+                        {gap.count} student
+                        {gap.count === 1
+                          ? ""
+                          : "s"}{" "}
+                        · {percentage}%
+                      </strong>
+                    </div>
+                  );
+                })
+            )}
+          </div>
+        </section>
+
+        {/* ================= DEPARTMENT DISTRIBUTION ================= */}
+
+        <section className="institution-card">
+          <div className="institution-card-header">
+            <div>
+              <p className="card-label">
+                DEPARTMENT ANALYTICS
+              </p>
+
+              <h2>
+                Skill Distribution by Department
+              </h2>
             </div>
           </div>
 
           <div className="skill-progress-list">
+            {loading ? (
+              <p>
+                Loading department analytics...
+              </p>
+            ) : departments.length === 0 ? (
+              <p>
+                No department data available yet.
+              </p>
+            ) : (
+              departments.map((department) => {
+                const coverage =
+                  department.students > 0
+                    ? Math.round(
+                        (department.studentsWithSkills /
+                          department.students) *
+                          100,
+                      )
+                    : 0;
 
-            {skills.slice(0, 5).map((skill) => {
+                return (
+                  <div
+                    className="skill-progress-item"
+                    key={department.department}
+                  >
+                    <div>
+                      <span>
+                        {department.department}
+                      </span>
 
-              const percentage =
-                data?.totalStudents > 0
-                  ? Math.round(
-                      (skill.count /
-                        data.totalStudents) *
-                        100
-                    )
-                  : 0;
+                      <strong>
+                        {department.studentsWithSkills}/
+                        {department.students} students
+                        · {coverage}%
+                      </strong>
+                    </div>
 
-              return (
-                <div
-                  className="skill-progress-item"
-                  key={skill.name}
-                >
-                  <div>
-                    <span>{skill.name}</span>
-
-                    <strong>
-                      {skill.count} students
-                    </strong>
+                    <div className="progress-track">
+                      <div
+                        className="progress-fill"
+                        style={{
+                          width: `${coverage}%`,
+                        }}
+                      />
+                    </div>
                   </div>
-
-                  <div className="progress-track">
-                    <div
-                      className="progress-fill"
-                      style={{
-                        width: `${percentage}%`,
-                      }}
-                    ></div>
-                  </div>
-                </div>
-              );
-            })}
-
+                );
+              })
+            )}
           </div>
         </section>
 
-        {/* RECENT SKILL ACTIVITY */}
-        <section className="institution-card activity-card">
+        {/* ================= DATA SUMMARY ================= */}
 
+        <section className="institution-card activity-card">
           <div className="institution-card-header">
             <div>
               <p className="card-label">
-                SKILL DATA
+                LIVE ANALYTICS
               </p>
 
-              <h2>Skill Development Activity</h2>
+              <h2>
+                Institution Skill Snapshot
+              </h2>
             </div>
           </div>
 
           <div className="activity-list">
-
             <div className="activity-row">
               <span className="activity-dot"></span>
 
               <div>
                 <strong>
-                  Skill analytics connected
-                </strong>
-
-                <p>
                   Student skill profiles
+                </strong>
+
+                <p>
+                  {studentsWithSkills} of{" "}
+                  {totalStudents} students have
+                  recorded skills.
+                </p>
+              </div>
+
+              <small>
+                {skillCoveragePercentage}%
+              </small>
+            </div>
+
+            <div className="activity-row">
+              <span className="activity-dot"></span>
+
+              <div>
+                <strong>
+                  Technical skill records
+                </strong>
+
+                <p>
+                  {summary.totalTechnicalRecords ||
+                    0}{" "}
+                  technical skill records are
+                  currently tracked.
                 </p>
               </div>
 
@@ -412,11 +701,14 @@ function SkillAnalytics() {
 
               <div>
                 <strong>
-                  Skill distribution calculated
+                  Professional skill records
                 </strong>
 
                 <p>
-                  Institution-wide analysis
+                  {summary.totalProfessionalRecords ||
+                    0}{" "}
+                  professional skill records are
+                  currently tracked.
                 </p>
               </div>
 
@@ -430,11 +722,13 @@ function SkillAnalytics() {
 
               <div>
                 <strong>
-                  Student competency data available
+                  Skill-gap records
                 </strong>
 
                 <p>
-                  MongoDB student profiles
+                  {totalSkillGaps} skill-gap
+                  records are available for
+                  institution analysis.
                 </p>
               </div>
 
@@ -442,10 +736,8 @@ function SkillAnalytics() {
                 Live
               </small>
             </div>
-
           </div>
         </section>
-
       </main>
     </div>
   );

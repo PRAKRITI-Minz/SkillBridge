@@ -2,26 +2,35 @@ import { useEffect, useState } from "react";
 import InstitutionSidebar from "./InstitutionSidebar";
 
 function PlacementAnalytics() {
-    const [data, setData] = useState(null);
+  const [placementData, setPlacementData] = useState(null);
+  const [overviewData, setOverviewData] = useState(null);
+  const [partnerData, setPartnerData] = useState(null);
+  const [institutionUser, setInstitutionUser] = useState(null);
+
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
   useEffect(() => {
+    const token = localStorage.getItem("token");
+
+    if (!token) {
+      setError("Please login again.");
+      setLoading(false);
+      return;
+    }
+
+    const headers = {
+      Authorization: `Bearer ${token}`,
+    };
+
     const fetchPlacementAnalytics = async () => {
       try {
-        const token = localStorage.getItem("token");
-
-        if (!token) {
-          throw new Error("Please login again.");
-        }
-
         const response = await fetch(
-          "http://localhost:5000/api/dashboard/institution/placement",
+          "http://localhost:5000/api/analytics/institution/placements",
           {
-            headers: {
-              Authorization: `Bearer ${token}`,
-            },
-          }
+            method: "GET",
+            headers,
+          },
         );
 
         const result = await response.json();
@@ -29,105 +38,358 @@ function PlacementAnalytics() {
         if (!response.ok) {
           throw new Error(
             result.message ||
-              "Failed to fetch placement analytics."
+              "Failed to fetch placement analytics.",
           );
         }
 
-        setData(result);
+        setPlacementData(result);
       } catch (err) {
-        console.error("Placement analytics error:", err);
+        console.error(
+          "Placement analytics error:",
+          err,
+        );
         setError(err.message);
-      } finally {
-        setLoading(false);
       }
     };
 
-    fetchPlacementAnalytics();
+    const fetchOverviewAnalytics = async () => {
+      try {
+        const response = await fetch(
+          "http://localhost:5000/api/analytics/institution/overview",
+          {
+            method: "GET",
+            headers,
+          },
+        );
+
+        const result = await response.json();
+
+        if (!response.ok) {
+          throw new Error(
+            result.message ||
+              "Failed to fetch overview analytics.",
+          );
+        }
+
+        setOverviewData(result.overview || null);
+      } catch (err) {
+        console.error(
+          "Overview analytics error:",
+          err,
+        );
+      }
+    };
+
+    const fetchPartnerAnalytics = async () => {
+      try {
+        const response = await fetch(
+          "http://localhost:5000/api/analytics/institution/partners",
+          {
+            method: "GET",
+            headers,
+          },
+        );
+
+        const result = await response.json();
+
+        if (!response.ok) {
+          throw new Error(
+            result.message ||
+              "Failed to fetch partner analytics.",
+          );
+        }
+
+        setPartnerData(result);
+      } catch (err) {
+        console.error(
+          "Partner analytics error:",
+          err,
+        );
+      }
+    };
+
+    const fetchInstitutionUser = async () => {
+      try {
+        const response = await fetch(
+          "http://localhost:5000/api/users/me",
+          {
+            method: "GET",
+            headers,
+          },
+        );
+
+        const result = await response.json();
+
+        if (!response.ok) {
+          throw new Error(
+            result.message ||
+              "Failed to fetch institution profile.",
+          );
+        }
+
+        setInstitutionUser(result.user || null);
+      } catch (err) {
+        console.error(
+          "Institution profile error:",
+          err,
+        );
+      }
+    };
+
+    const loadData = async () => {
+      setLoading(true);
+
+      await Promise.all([
+        fetchPlacementAnalytics(),
+        fetchOverviewAnalytics(),
+        fetchPartnerAnalytics(),
+        fetchInstitutionUser(),
+      ]);
+
+      setLoading(false);
+    };
+
+    loadData();
   }, []);
+
+  const summary = placementData?.summary || {};
+
+  const status = placementData?.status || {
+    Applied: 0,
+    Shortlisted: 0,
+    Interview: 0,
+    Selected: 0,
+    Rejected: 0,
+  };
+
+  const byOpportunityType =
+    placementData?.byOpportunityType || [];
+
+  const recentApplications =
+    placementData?.recentApplications || [];
+
+  const partners = partnerData?.partners || [];
+
+  const totalStudents =
+    overviewData?.totalStudents || 0;
+
+  const totalApplications =
+    summary.totalApplications || 0;
+
+  const selected =
+    summary.selected || 0;
+
+  const shortlisted =
+    summary.shortlisted || 0;
+
+  const interviews =
+    summary.interview || 0;
+
+  const rejected =
+    summary.rejected || 0;
+
+  const applied =
+    summary.applied || 0;
+
+  const selectedRate =
+    summary.selectedRate || 0;
+
+  /*
+    This metric means:
+    selected applications as a percentage of the
+    registered student population.
+
+    It is NOT presented as an independent prediction
+    of student readiness.
+  */
+  const selectionCoverage =
+    totalStudents > 0
+      ? Number(
+          ((selected / totalStudents) * 100).toFixed(1),
+        )
+      : 0;
+
+  const institutionName =
+    institutionUser?.institution ||
+    "Institution";
+
+  const institutionAdminName =
+    institutionUser?.name ||
+    "Institution Admin";
+
+  const institutionInitial =
+    institutionName.charAt(0).toUpperCase() || "I";
+
+  const activeRecruiters = partners
+    .filter(
+      (partner) =>
+        partner.openOpportunities > 0,
+    )
+    .slice(0, 5);
+
+  const goToReports = () => {
+    window.location.href =
+      "/institution/reports";
+  };
+
   return (
     <div className="institution-page">
       <InstitutionSidebar />
 
       <main className="institution-main">
-        {error && (
-  <div className="dashboard-error">
-    {error}
-  </div>
-)}
+        {/* ================= HEADER ================= */}
+
         <header className="institution-header">
           <div>
-            <p className="institution-eyebrow">PLACEMENT ANALYTICS</p>
+            <p className="institution-eyebrow">
+              PLACEMENT ANALYTICS
+            </p>
+
             <h1>Placement Analytics</h1>
+
             <p>
-              Monitor placement performance, applications, offers and
-              recruitment activity across the institution.
+              Monitor placement performance,
+              applications, offers and recruitment
+              activity across the institution.
             </p>
           </div>
 
           <div className="institution-profile">
-            <div className="institution-avatar">I</div>
+            <div className="institution-avatar">
+              {institutionInitial}
+            </div>
+
             <div>
-              <strong>IIT (ISM) Dhanbad</strong>
-              <span>Institution Admin</span>
+              <strong>
+                {institutionName}
+              </strong>
+
+              <span>
+                {institutionAdminName}
+              </span>
             </div>
           </div>
         </header>
 
-        {/* Overview Stats */}
+        {/* ================= ERROR ================= */}
+
+        {error && (
+          <div className="dashboard-error">
+            {error}
+          </div>
+        )}
+
+        {/* ================= OVERVIEW STATS ================= */}
+
         <section className="institution-stats">
+          {/* SELECTION RATE */}
+
           <div className="institution-stat-card">
-            <span className="stat-icon">◯</span>
+            <span className="stat-icon">
+              ◯
+            </span>
+
             <div>
-              <p>Placement Rate</p>
+              <p>Selection Rate</p>
+
               <h2>
-  {loading ? "..." : `${data?.placementRate ?? 0}%`}
-</h2>
-<small>Based on current applications</small>
+                {loading
+                  ? "..."
+                  : `${selectedRate}%`}
+              </h2>
+
+              <small>
+                Selected applications out of all applications
+              </small>
             </div>
           </div>
 
+          {/* STUDENTS */}
+
           <div className="institution-stat-card">
-            <span className="stat-icon">◇</span>
+            <span className="stat-icon">
+              ◇
+            </span>
+
             <div>
-              <p>Eligible Students</p>
+              <p>Students</p>
+
               <h2>
-  {loading ? "..." : data?.totalStudents ?? 0}
-</h2>
-<small>Registered students</small>
+                {loading
+                  ? "..."
+                  : totalStudents}
+              </h2>
+
+              <small>
+                Registered student population
+              </small>
             </div>
           </div>
 
+          {/* OFFERS */}
+
           <div className="institution-stat-card">
-            <span className="stat-icon">◆</span>
+            <span className="stat-icon">
+              ◆
+            </span>
+
             <div>
               <p>Offers Received</p>
+
               <h2>
-  {loading ? "..." : data?.selected ?? 0}
-</h2>
-<small>Selected applications</small>
+                {loading
+                  ? "..."
+                  : selected}
+              </h2>
+
+              <small>
+                Selected applications
+              </small>
             </div>
           </div>
 
+          {/* COMPANIES */}
+
           <div className="institution-stat-card">
-            <span className="stat-icon">▤</span>
+            <span className="stat-icon">
+              ▤
+            </span>
+
             <div>
               <p>Companies Hiring</p>
-              <h2>—</h2>
-<small>Recruiter analytics coming next</small>
+
+              <h2>
+                {loading
+                  ? "..."
+                  : activeRecruiters.length}
+              </h2>
+
+              <small>
+                Partners with active opportunities
+              </small>
             </div>
           </div>
         </section>
 
-        {/* Placement Performance */}
+        {/* ================= PLACEMENT PERFORMANCE ================= */}
+
         <section className="institution-grid">
           <div className="institution-card">
             <div className="institution-card-header">
               <div>
-                <p className="card-label">PLACEMENT PERFORMANCE</p>
-                <h2>Overall Placement Status</h2>
+                <p className="card-label">
+                  PLACEMENT PERFORMANCE
+                </p>
+
+                <h2>
+                  Overall Placement Status
+                </h2>
               </div>
 
-              <button className="view-button">
+              <button
+                className="view-button"
+                onClick={goToReports}
+              >
                 Detailed Report →
               </button>
             </div>
@@ -136,313 +398,445 @@ function PlacementAnalytics() {
               <div className="placement-circle">
                 <div>
                   <strong>
-  {loading ? "..." : `${data?.placementRate ?? 0}%`}
-</strong>
+                    {loading
+                      ? "..."
+                      : `${selectedRate}%`}
+                  </strong>
 
-<span>Selected</span>
+                  <span>
+                    Selected
+                  </span>
                 </div>
               </div>
 
               <div className="placement-details">
                 <div>
-                  <span>Total Students</span>
-<strong>
-  {loading ? "..." : data?.totalStudents ?? 0}
-</strong>
+                  <span>
+                    Total Students
+                  </span>
+
+                  <strong>
+                    {loading
+                      ? "..."
+                      : totalStudents}
+                  </strong>
                 </div>
 
                 <div>
-                  <span>Selected</span>
-<strong>
-  {loading ? "..." : data?.selected ?? 0}
-</strong>
+                  <span>
+                    Selected
+                  </span>
+
+                  <strong>
+                    {loading
+                      ? "..."
+                      : selected}
+                  </strong>
                 </div>
 
                 <div>
-                  <span>Applications</span>
-<strong>
-  {loading ? "..." : data?.totalApplications ?? 0}
-</strong>
+                  <span>
+                    Applications
+                  </span>
+
+                  <strong>
+                    {loading
+                      ? "..."
+                      : totalApplications}
+                  </strong>
                 </div>
 
                 <div>
-                  <span>Shortlisted</span>
-<strong>
-  {loading ? "..." : data?.shortlisted ?? 0}
-</strong>
+                  <span>
+                    Shortlisted
+                  </span>
+
+                  <strong>
+                    {loading
+                      ? "..."
+                      : shortlisted}
+                  </strong>
                 </div>
               </div>
             </div>
           </div>
 
+          {/* APPLICATION FUNNEL */}
+
           <div className="institution-card">
             <div className="institution-card-header">
               <div>
-                <p className="card-label">APPLICATION FUNNEL</p>
-                <h2>Recruitment Funnel</h2>
+                <p className="card-label">
+                  APPLICATION FUNNEL
+                </p>
+
+                <h2>
+                  Recruitment Funnel
+                </h2>
               </div>
             </div>
 
             <div className="gap-list">
               <div className="gap-row">
-                <span>Applications</span>
+                <span>
+                  Applications
+                </span>
+
                 <strong>
-  {loading ? "..." : data?.totalApplications ?? 0}
-</strong>
+                  {loading
+                    ? "..."
+                    : applied}
+                </strong>
               </div>
 
               <div className="gap-row">
-                <span>Shortlisted</span>
+                <span>
+                  Shortlisted
+                </span>
+
                 <strong>
-  {loading ? "..." : data?.shortlisted ?? 0}
-</strong>
+                  {loading
+                    ? "..."
+                    : shortlisted}
+                </strong>
               </div>
 
               <div className="gap-row">
-                <span>Interviewed</span>
+                <span>
+                  Interview
+                </span>
+
                 <strong>
-  {loading ? "..." : data?.interviews ?? 0}
-</strong>
+                  {loading
+                    ? "..."
+                    : interviews}
+                </strong>
               </div>
 
               <div className="gap-row">
-                <span>Offers</span>
+                <span>
+                  Offers / Selected
+                </span>
+
                 <strong>
-  {loading ? "..." : data?.selected ?? 0}
-</strong>
+                  {loading
+                    ? "..."
+                    : selected}
+                </strong>
               </div>
 
               <div className="gap-row">
-                <span>Accepted</span>
-                <strong>—</strong>
+                <span>
+                  Rejected
+                </span>
+
+                <strong>
+                  {loading
+                    ? "..."
+                    : rejected}
+                </strong>
               </div>
             </div>
           </div>
         </section>
 
-        {/* Department Placement */}
+        {/* ================= OPPORTUNITY DISTRIBUTION ================= */}
+
         <section className="institution-card">
           <div className="institution-card-header">
             <div>
-              <p className="card-label">DEPARTMENT PERFORMANCE</p>
-              <h2>Placement Rate by Department</h2>
-            </div>
+              <p className="card-label">
+                APPLICATION DISTRIBUTION
+              </p>
 
-            <button className="view-button">
-              Compare Departments →
-            </button>
+              <h2>
+                Applications by Opportunity Type
+              </h2>
+            </div>
           </div>
 
           <div className="skill-progress-list">
-            <div className="skill-progress-item">
-              <div>
-                <span>Computer Science & Engineering</span>
-                <strong>91%</strong>
-              </div>
+            {loading ? (
+              <p>
+                Loading opportunity analytics...
+              </p>
+            ) : byOpportunityType.length === 0 ? (
+              <p>
+                No opportunity application data
+                available yet.
+              </p>
+            ) : (
+              byOpportunityType
+                .slice(0, 7)
+                .map((item) => {
+                  const percentage =
+                    totalApplications > 0
+                      ? Math.round(
+                          (item.count /
+                            totalApplications) *
+                            100,
+                        )
+                      : 0;
 
-              <div className="progress-track">
-                <div
-                  className="progress-fill"
-                  style={{ width: "91%" }}
-                ></div>
-              </div>
-            </div>
+                  return (
+                    <div
+                      className="skill-progress-item"
+                      key={item.type}
+                    >
+                      <div>
+                        <span>
+                          {item.type}
+                        </span>
 
-            <div className="skill-progress-item">
-              <div>
-                <span>Electronics & Communication</span>
-                <strong>84%</strong>
-              </div>
+                        <strong>
+                          {item.count} application
+                          {item.count === 1
+                            ? ""
+                            : "s"}{" "}
+                          · {percentage}%
+                        </strong>
+                      </div>
 
-              <div className="progress-track">
-                <div
-                  className="progress-fill"
-                  style={{ width: "84%" }}
-                ></div>
-              </div>
-            </div>
-
-            <div className="skill-progress-item">
-              <div>
-                <span>Electrical Engineering</span>
-                <strong>79%</strong>
-              </div>
-
-              <div className="progress-track">
-                <div
-                  className="progress-fill"
-                  style={{ width: "79%" }}
-                ></div>
-              </div>
-            </div>
-
-            <div className="skill-progress-item">
-              <div>
-                <span>Mechanical Engineering</span>
-                <strong>72%</strong>
-              </div>
-
-              <div className="progress-track">
-                <div
-                  className="progress-fill"
-                  style={{ width: "72%" }}
-                ></div>
-              </div>
-            </div>
+                      <div className="progress-track">
+                        <div
+                          className="progress-fill"
+                          style={{
+                            width: `${percentage}%`,
+                          }}
+                        />
+                      </div>
+                    </div>
+                  );
+                })
+            )}
           </div>
         </section>
 
-        {/* Recruiter Activity */}
+        {/* ================= RECRUITER ACTIVITY ================= */}
+
         <section className="institution-grid">
           <div className="institution-card">
             <div className="institution-card-header">
               <div>
-                <p className="card-label">RECRUITER ACTIVITY</p>
-                <h2>Active Recruiters</h2>
+                <p className="card-label">
+                  RECRUITER ACTIVITY
+                </p>
+
+                <h2>
+                  Active Recruiters
+                </h2>
               </div>
 
-              <button className="view-button">
+              <button
+                className="view-button"
+                onClick={() =>
+                  (window.location.href =
+                    "/institution/partners")
+                }
+              >
                 View Recruiters →
               </button>
             </div>
 
             <div className="partner-list">
-              <div className="partner-row">
-                <div className="partner-logo">T</div>
+              {loading ? (
+                <p>
+                  Loading recruiters...
+                </p>
+              ) : activeRecruiters.length ===
+                0 ? (
+                <p>
+                  No active recruiters found.
+                </p>
+              ) : (
+                activeRecruiters.map(
+                  (partner) => {
+                    const name =
+                      partner.organization ||
+                      "Unknown Organization";
 
-                <div>
-                  <strong>TechNova Solutions</strong>
-                  <span>Technology · 42 openings</span>
-                </div>
+                    return (
+                      <div
+                        className="partner-row"
+                        key={name}
+                      >
+                        <div className="partner-logo">
+                          {name
+                            .charAt(0)
+                            .toUpperCase()}
+                        </div>
 
-                <small>Active</small>
-              </div>
+                        <div>
+                          <strong>
+                            {name}
+                          </strong>
 
-              <div className="partner-row">
-                <div className="partner-logo">I</div>
+                          <span>
+                            {
+                              partner.openOpportunities
+                            }{" "}
+                            open opportunit
+                            {partner.openOpportunities ===
+                            1
+                              ? "y"
+                              : "ies"}
+                          </span>
+                        </div>
 
-                <div>
-                  <strong>InnovateX Labs</strong>
-                  <span>Research · 18 openings</span>
-                </div>
-
-                <small>Active</small>
-              </div>
-
-              <div className="partner-row">
-                <div className="partner-logo">D</div>
-
-                <div>
-                  <strong>DataSphere Technologies</strong>
-                  <span>Data & Cloud · 26 openings</span>
-                </div>
-
-                <small>Active</small>
-              </div>
+                        <small>
+                          Active
+                        </small>
+                      </div>
+                    );
+                  },
+                )
+              )}
             </div>
           </div>
+
+          {/* SELECTION COVERAGE */}
 
           <div className="institution-card">
             <div className="institution-card-header">
               <div>
-                <p className="card-label">PLACEMENT READINESS</p>
-                <h2>Student Readiness</h2>
+                <p className="card-label">
+                  STUDENT OUTCOMES
+                </p>
+
+                <h2>
+                  Student Selection Coverage
+                </h2>
               </div>
 
-              <button className="view-button">
+              <button
+                className="view-button"
+                onClick={() =>
+                  (window.location.href =
+                    "/institution/readiness")
+                }
+              >
                 Analyze →
               </button>
             </div>
 
             <div className="gap-list">
               <div className="gap-row">
-                <span>Highly Ready</span>
-                <strong>42%</strong>
+                <span>
+                  Registered Students
+                </span>
+
+                <strong>
+                  {totalStudents}
+                </strong>
               </div>
 
               <div className="gap-row">
-                <span>Placement Ready</span>
-                <strong>34%</strong>
+                <span>
+                  Students Selected
+                </span>
+
+                <strong>
+                  {selected}
+                </strong>
               </div>
 
               <div className="gap-row">
-                <span>Developing</span>
-                <strong>17%</strong>
+                <span>
+                  Selection Coverage
+                </span>
+
+                <strong>
+                  {selectionCoverage}%
+                </strong>
               </div>
 
               <div className="gap-row">
-                <span>Needs Support</span>
-                <strong>7%</strong>
+                <span>
+                  Students With Applications
+                </span>
+
+                <strong>
+                  {new Set(
+                    recentApplications.map(
+                      (application) =>
+                        application.student,
+                    ),
+                  ).size}
+                </strong>
               </div>
             </div>
           </div>
         </section>
 
-        {/* Recent Placement Activity */}
+        {/* ================= RECENT APPLICATIONS ================= */}
+
         <section className="institution-card activity-card">
           <div className="institution-card-header">
             <div>
-              <p className="card-label">RECENT ACTIVITY</p>
-              <h2>Placement Updates</h2>
+              <p className="card-label">
+                RECENT APPLICATIONS
+              </p>
+
+              <h2>
+                Placement Updates
+              </h2>
             </div>
 
-            <button className="view-button">
-              View All →
+            <button
+              className="view-button"
+              onClick={goToReports}
+            >
+              View Reports →
             </button>
           </div>
 
           <div className="activity-list">
-            <div className="activity-row">
-              <span className="activity-dot"></span>
+            {loading ? (
+              <p>
+                Loading recent applications...
+              </p>
+            ) : recentApplications.length ===
+              0 ? (
+              <p>
+                No recent placement activity
+                available.
+              </p>
+            ) : (
+              recentApplications
+                .slice(0, 6)
+                .map((application) => (
+                  <div
+                    className="activity-row"
+                    key={application.id}
+                  >
+                    <span className="activity-dot"></span>
 
-              <div>
-                <strong>
-                  86 students received placement offers
-                </strong>
-                <p>Recruitment activity</p>
-              </div>
+                    <div>
+                      <strong>
+                        {application.student}
+                        {" — "}
+                        {
+                          application.opportunity
+                        }
+                      </strong>
 
-              <small>Today</small>
-            </div>
+                      <p>
+                        {application.organization}
+                        {" · "}
+                        {application.status}
+                      </p>
+                    </div>
 
-            <div className="activity-row">
-              <span className="activity-dot"></span>
-
-              <div>
-                <strong>
-                  TechNova Solutions completed campus interviews
-                </strong>
-                <p>Recruitment drive</p>
-              </div>
-
-              <small>Yesterday</small>
-            </div>
-
-            <div className="activity-row">
-              <span className="activity-dot"></span>
-
-              <div>
-                <strong>
-                  120 students were shortlisted for technical rounds
-                </strong>
-                <p>Placement process</p>
-              </div>
-
-              <small>2 days ago</small>
-            </div>
-
-            <div className="activity-row">
-              <span className="activity-dot"></span>
-
-              <div>
-                <strong>
-                  15 new companies registered as recruiters
-                </strong>
-                <p>Industry engagement</p>
-              </div>
-
-              <small>4 days ago</small>
-            </div>
+                    <small>
+                      {application.createdAt
+                        ? new Date(
+                            application.createdAt,
+                          ).toLocaleDateString()
+                        : "Recently"}
+                    </small>
+                  </div>
+                ))
+            )}
           </div>
         </section>
       </main>

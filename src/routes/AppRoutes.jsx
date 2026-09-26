@@ -27,7 +27,7 @@ import ResumeBuilder from "../pages/student/ResumeBuilder";
 import DigitalPortfolio from "../pages/student/DigitalPortfolio";
 import MentorshipHub from "../pages/student/MentorshipHub";
 import LiveProjectWorkspace from "../pages/student/LiveProjectWorkspace";
-
+import InternshipWorkspace from "../pages/student/InternshipWorkspace";
 // =========================================
 // INDUSTRY
 // =========================================
@@ -43,7 +43,7 @@ import TalentPool from "../pages/industry/TalentPool";
 import LearningPrograms from "../pages/industry/LearningPrograms";
 import IndustryChallenges from "../pages/industry/IndustryChallenges";
 import IndustrySettings from "../pages/industry/IndustrySettings";
-
+import InternshipManagement from "../pages/industry/InternshipManagement";
 // =========================================
 // ACADEMIA
 // =========================================
@@ -67,6 +67,7 @@ import IndustryPartners from "../pages/institution/IndustryPartners";
 import SkillGapAnalysis from "../pages/institution/SkillGapAnalysis";
 import PlacementReadiness from "../pages/institution/PlacementReadiness";
 import Reports from "../pages/institution/Reports";
+import PublicPortfolio from "../pages/public/PublicPortfolio";
 
 function AppRoutes() {
   return (
@@ -167,7 +168,15 @@ function AppRoutes() {
         path="/student/live-projects"
         element={<LiveProjectWorkspace />}
       />
+      <Route
+  path="/student/live-projects"
+  element={<InternshipWorkspace />}
+/>
 
+      <Route
+  path="/portfolio/:userId"
+  element={<PublicPortfolio />}
+/>
 
       {/* =====================================
           INDUSTRY PORTAL
@@ -227,6 +236,10 @@ function AppRoutes() {
         path="/industry/settings"
         element={<IndustrySettings />}
       />
+      <Route
+  path="/industry/internships"
+  element={<InternshipManagement />}
+/>
 
 
       {/* =====================================

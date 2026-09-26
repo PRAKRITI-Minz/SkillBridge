@@ -18,6 +18,9 @@ const [error, setError] = useState("");
 const [applyingId, setApplyingId] = useState(null);
 const [applicationMessage, setApplicationMessage] = useState("");
 
+const [aiAnalysis, setAiAnalysis] = useState("");
+const [aiLoading, setAiLoading] = useState(false);
+
   // ==========================================
   // FETCH RECOMMENDATIONS
   // ==========================================
@@ -219,6 +222,54 @@ const getApplicationForOpportunity = (opportunityId) => {
       ? recommendations[0]
       : null;
 
+      // ==========================================
+// AI ANALYSIS FOR TOP MATCH
+// ==========================================
+
+useEffect(() => {
+  const fetchAIAnalysis = async () => {
+    if (!topMatch?.opportunity?._id) {
+      return;
+    }
+
+    try {
+      setAiLoading(true);
+      setAiAnalysis("");
+
+      const token = localStorage.getItem("token");
+
+      const response = await fetch(
+        `http://localhost:5000/api/ai/skill-gap-analysis/${topMatch.opportunity._id}`,
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(
+          data.message ||
+            "Failed to generate AI analysis."
+        );
+      }
+
+      setAiAnalysis(data.aiAnalysis || "");
+    } catch (err) {
+      console.error("AI analysis error:", err);
+
+      setAiAnalysis(
+        "AI analysis is temporarily unavailable."
+      );
+    } finally {
+      setAiLoading(false);
+    }
+  };
+
+  fetchAIAnalysis();
+}, [topMatch]);
   // ==========================================
   // LOADING
   // ==========================================
@@ -735,6 +786,46 @@ const getApplicationForOpportunity = (opportunityId) => {
                 </p>
 
               </div>
+
+              {/* ================= AI ANALYSIS ================= */}
+
+<div
+  className="student-profile-recommendation"
+  style={{
+    marginTop: "24px",
+  }}
+>
+  <div>
+    <p className="student-label">
+      AI-ASSISTED ANALYSIS
+    </p>
+
+    <h3>
+      Personalized career guidance
+    </h3>
+
+    {aiLoading ? (
+      <p>
+        Generating personalized analysis...
+      </p>
+    ) : aiAnalysis ? (
+      <pre
+        style={{
+          whiteSpace: "pre-wrap",
+          fontFamily: "inherit",
+          lineHeight: "1.7",
+          margin: 0,
+        }}
+      >
+        {aiAnalysis}
+      </pre>
+    ) : (
+      <p>
+        AI analysis is temporarily unavailable.
+      </p>
+    )}
+  </div>
+</div>
 
             </div>
 

@@ -4,151 +4,310 @@ import "./InstitutionDashboard.css";
 
 function InstitutionDashboard() {
   const [dashboardData, setDashboardData] = useState(null);
+  const [analyticsData, setAnalyticsData] = useState(null);
+  const [skillAnalytics, setSkillAnalytics] = useState(null);
   const [partners, setPartners] = useState([]);
   const [skillGaps, setSkillGaps] = useState([]);
   const [activities, setActivities] = useState([]);
+  const [institutionUser, setInstitutionUser] = useState(null);
+
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
   useEffect(() => {
+    const token = localStorage.getItem("token");
+
+    if (!token) {
+      setError("Please login again.");
+      setLoading(false);
+      return;
+    }
+
+    const headers = {
+      Authorization: `Bearer ${token}`,
+    };
+
     const fetchDashboard = async () => {
       try {
-        const token = localStorage.getItem("token");
-
-        if (!token) {
-          throw new Error("Please login again.");
-        }
-
         const response = await fetch(
           "http://localhost:5000/api/dashboard/institution",
           {
             method: "GET",
-            headers: {
-              Authorization: `Bearer ${token}`,
-            },
-          }
+            headers,
+          },
         );
 
         const data = await response.json();
 
         if (!response.ok) {
           throw new Error(
-            data.message || "Failed to fetch dashboard data."
+            data.message || "Failed to fetch dashboard data.",
           );
         }
 
         setDashboardData(data);
       } catch (err) {
         console.error("Dashboard error:", err);
-        setError(err.message);
-      } finally {
-        setLoading(false);
       }
     };
 
-    const fetchPartners = async () => {
-  try {
-    const token = localStorage.getItem("token");
+    const fetchOverviewAnalytics = async () => {
+      try {
+        const response = await fetch(
+          "http://localhost:5000/api/analytics/institution/overview",
+          {
+            method: "GET",
+            headers,
+          },
+        );
 
-    const response = await fetch(
-      "http://localhost:5000/api/dashboard/institution/partners",
-      {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(
+            data.message ||
+              "Failed to fetch institution analytics.",
+          );
+        }
+
+        setAnalyticsData(data.overview || null);
+      } catch (err) {
+        console.error("Overview analytics error:", err);
+        setError(err.message);
       }
-    );
+    };
 
-    const data = await response.json();
+    const fetchSkillAnalytics = async () => {
+      try {
+        const response = await fetch(
+          "http://localhost:5000/api/analytics/institution/skills",
+          {
+            method: "GET",
+            headers,
+          },
+        );
 
-    if (!response.ok) {
-      throw new Error(
-        data.message || "Failed to fetch partners."
-      );
-    }
+        const data = await response.json();
 
-    setPartners(data.partners);
+        if (!response.ok) {
+          throw new Error(
+            data.message ||
+              "Failed to fetch skill analytics.",
+          );
+        }
 
-  } catch (err) {
-    console.error("Partners error:", err);
-  }
-};
-
-const fetchSkillGaps = async () => {
-  try {
-    const token = localStorage.getItem("token");
-
-    const response = await fetch(
-      "http://localhost:5000/api/dashboard/institution/skill-gaps",
-      {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
+        setSkillAnalytics(data || null);
+        setSkillGaps(data.skillGaps || []);
+      } catch (err) {
+        console.error("Skill analytics error:", err);
       }
-    );
+    };
 
-    const data = await response.json();
+    const fetchPartnerAnalytics = async () => {
+      try {
+        const response = await fetch(
+          "http://localhost:5000/api/analytics/institution/partners",
+          {
+            method: "GET",
+            headers,
+          },
+        );
 
-    if (!response.ok) {
-      throw new Error(
-        data.message || "Failed to fetch skill gaps."
-      );
-    }
+        const data = await response.json();
 
-    setSkillGaps(data.skillGaps);
+        if (!response.ok) {
+          throw new Error(
+            data.message ||
+              "Failed to fetch partner analytics.",
+          );
+        }
 
-  } catch (err) {
-    console.error("Skill gaps error:", err);
-  }
-};
-
-const fetchActivities = async () => {
-  try {
-    const token = localStorage.getItem("token");
-
-    const response = await fetch(
-      "http://localhost:5000/api/dashboard/institution/activity",
-      {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
+        setPartners(data.partners || []);
+      } catch (err) {
+        console.error("Partner analytics error:", err);
       }
-    );
+    };
 
-    const data = await response.json();
+    const fetchActivities = async () => {
+      try {
+        const response = await fetch(
+          "http://localhost:5000/api/dashboard/institution/activity",
+          {
+            method: "GET",
+            headers,
+          },
+        );
 
-    if (!response.ok) {
-      throw new Error(
-        data.message || "Failed to fetch activities."
-      );
-    }
+        const data = await response.json();
 
-    setActivities(data.activities);
-  } catch (err) {
-    console.error("Activity error:", err);
-  }
-};
+        if (!response.ok) {
+          throw new Error(
+            data.message ||
+              "Failed to fetch activities.",
+          );
+        }
 
-    fetchDashboard();
-    fetchPartners();
-    fetchSkillGaps();
-    fetchActivities();
+        setActivities(data.activities || []);
+      } catch (err) {
+        console.error("Activity error:", err);
+      }
+    };
+
+    const fetchInstitutionUser = async () => {
+      try {
+        const response = await fetch(
+          "http://localhost:5000/api/users/me",
+          {
+            method: "GET",
+            headers,
+          },
+        );
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(
+            data.message ||
+              "Failed to fetch institution profile.",
+          );
+        }
+
+        setInstitutionUser(data.user || null);
+      } catch (err) {
+        console.error("Institution profile error:", err);
+      }
+    };
+
+    const loadAllData = async () => {
+      setLoading(true);
+
+      await Promise.all([
+        fetchDashboard(),
+        fetchOverviewAnalytics(),
+        fetchSkillAnalytics(),
+        fetchPartnerAnalytics(),
+        fetchActivities(),
+        fetchInstitutionUser(),
+      ]);
+
+      setLoading(false);
+    };
+
+    loadAllData();
   }, []);
+
+  /*
+    Prefer the new analytics API for overview metrics.
+    Fallback to the older dashboard API so the page remains
+    usable even if one analytics request is temporarily unavailable.
+  */
+
+  const totalStudents =
+    analyticsData?.totalStudents ??
+    dashboardData?.totalStudents ??
+    0;
+
+  const placementReadiness =
+    analyticsData?.placementReadiness ??
+    dashboardData?.placementReadiness ??
+    0;
+
+  const totalIndustryPartners =
+    analyticsData?.activePartners ??
+    dashboardData?.totalIndustryPartners ??
+    partners.length ??
+    0;
+
+  const activeInternships =
+    analyticsData?.activeInternships ??
+    dashboardData?.activeInternships ??
+    0;
+
+  const totalApplications =
+    analyticsData?.totalApplications ??
+    dashboardData?.totalApplications ??
+    0;
+
+  const selectedApplications =
+    analyticsData?.selectedApplications ??
+    dashboardData?.selectedApplications ??
+    0;
+
+  /*
+    Skill coverage:
+    percentage of students who have at least one
+    technical or professional skill recorded.
+  */
+
+  const studentsWithSkills =
+    skillAnalytics?.summary?.studentsWithSkills ?? 0;
+
+  const skillCoveragePercentage =
+    totalStudents > 0
+      ? Math.round(
+          (studentsWithSkills / totalStudents) * 100,
+        )
+      : 0;
+
+  /*
+    Internship participation:
+    currently active + completed internships relative
+    to the student population.
+  */
+
+  const completedInternships =
+    analyticsData?.completedInternships ?? 0;
+
+  const internshipParticipationPercentage =
+    totalStudents > 0
+      ? Math.min(
+          100,
+          Math.round(
+            ((activeInternships + completedInternships) /
+              totalStudents) *
+              100,
+          ),
+        )
+      : 0;
+
+  /*
+    We intentionally do not invent a technical-skill
+    percentage from number of skill records because one
+    student can have multiple skills.
+  */
+
+  const technicalSkillPercentage = undefined;
+
+  const institutionName =
+    institutionUser?.institution ||
+    "Institution";
+
+  const institutionDisplayName =
+    institutionName.trim() || "Institution";
+
+  const institutionAdminName =
+    institutionUser?.name || "Institution Admin";
+
+  const institutionInitial =
+    institutionDisplayName
+      .charAt(0)
+      .toUpperCase() || "I";
 
   return (
     <div className="institution-page">
       <InstitutionSidebar />
 
       <main className="institution-main">
+        {/* ================= ERROR ================= */}
 
-        {/* ERROR */}
         {error && (
           <div className="dashboard-error">
             {error}
           </div>
         )}
 
-        {/* HEADER */}
+        {/* ================= HEADER ================= */}
+
         <header className="institution-header">
           <div>
             <p className="institution-eyebrow">
@@ -158,25 +317,30 @@ const fetchActivities = async () => {
             <h1>Institution Dashboard</h1>
 
             <p>
-              Monitor student development, industry engagement,
-              internships and placement progress.
+              Monitor student development, industry
+              engagement, internships and placement
+              progress.
             </p>
           </div>
 
           <div className="institution-profile">
-            <div className="institution-avatar">I</div>
+            <div className="institution-avatar">
+              {institutionInitial}
+            </div>
 
             <div>
-              <strong>IIT (ISM) Dhanbad</strong>
-              <span>Institution Admin</span>
+              <strong>{institutionDisplayName}</strong>
+
+              <span>{institutionAdminName}</span>
             </div>
           </div>
         </header>
 
-        {/* OVERVIEW STATS */}
-        <section className="institution-stats">
+        {/* ================= OVERVIEW STATS ================= */}
 
+        <section className="institution-stats">
           {/* TOTAL STUDENTS */}
+
           <div className="institution-stat-card">
             <span className="stat-icon">◯</span>
 
@@ -184,9 +348,7 @@ const fetchActivities = async () => {
               <p>Total Students</p>
 
               <h2>
-                {loading
-                  ? "..."
-                  : dashboardData?.totalStudents ?? 0}
+                {loading ? "..." : totalStudents}
               </h2>
 
               <small>
@@ -196,6 +358,7 @@ const fetchActivities = async () => {
           </div>
 
           {/* PLACEMENT READINESS */}
+
           <div className="institution-stat-card">
             <span className="stat-icon">◇</span>
 
@@ -205,7 +368,7 @@ const fetchActivities = async () => {
               <h2>
                 {loading
                   ? "..."
-                  : `${dashboardData?.placementReadiness ?? 0}%`}
+                  : `${placementReadiness}%`}
               </h2>
 
               <small>
@@ -215,6 +378,7 @@ const fetchActivities = async () => {
           </div>
 
           {/* INDUSTRY PARTNERS */}
+
           <div className="institution-stat-card">
             <span className="stat-icon">◆</span>
 
@@ -224,16 +388,17 @@ const fetchActivities = async () => {
               <h2>
                 {loading
                   ? "..."
-                  : dashboardData?.totalIndustryPartners ?? 0}
+                  : totalIndustryPartners}
               </h2>
 
               <small>
-                Registered industry partners
+                Organizations connected through opportunities
               </small>
             </div>
           </div>
 
           {/* ACTIVE INTERNSHIPS */}
+
           <div className="institution-stat-card">
             <span className="stat-icon">▤</span>
 
@@ -243,25 +408,23 @@ const fetchActivities = async () => {
               <h2>
                 {loading
                   ? "..."
-                  : dashboardData?.activeInternships ?? 0}
+                  : activeInternships}
               </h2>
 
               <small>
-                Currently open opportunities
+                Internships currently in progress or not started
               </small>
             </div>
           </div>
-
         </section>
 
-        {/* ANALYTICS OVERVIEW */}
+        {/* ================= ANALYTICS OVERVIEW ================= */}
+
         <section className="institution-grid">
+          {/* ================= SKILL DEVELOPMENT ================= */}
 
-          {/* SKILL DEVELOPMENT */}
           <div className="institution-card">
-
             <div className="institution-card-header">
-
               <div>
                 <p className="card-label">
                   STUDENT DEVELOPMENT
@@ -270,117 +433,156 @@ const fetchActivities = async () => {
                 <h2>Skill Development Overview</h2>
               </div>
 
-              <button className="view-button">
+              <button
+                className="view-button"
+                onClick={() =>
+                  (window.location.href =
+                    "/institution/skills")
+                }
+              >
                 View Analytics →
               </button>
-
             </div>
 
             <div className="skill-progress-list">
+              {/* TECHNICAL SKILLS */}
 
               <div className="skill-progress-item">
                 <div>
                   <span>Technical Skills</span>
-                  <strong>82%</strong>
+
+                  <strong>
+                    {technicalSkillPercentage !==
+                    undefined
+                      ? `${technicalSkillPercentage}%`
+                      : "—"}
+                  </strong>
                 </div>
 
                 <div className="progress-track">
                   <div
                     className="progress-fill"
-                    style={{ width: "82%" }}
-                  ></div>
+                    style={{
+                      width:
+                        technicalSkillPercentage !==
+                        undefined
+                          ? `${technicalSkillPercentage}%`
+                          : "0%",
+                    }}
+                  />
                 </div>
               </div>
+
+              {/* SKILL COVERAGE */}
 
               <div className="skill-progress-item">
                 <div>
-                  <span>Communication</span>
-                  <strong>74%</strong>
+                  <span>Skill Coverage</span>
+
+                  <strong>
+                    {skillCoveragePercentage}%
+                  </strong>
                 </div>
 
                 <div className="progress-track">
                   <div
                     className="progress-fill"
-                    style={{ width: "74%" }}
-                  ></div>
+                    style={{
+                      width: `${skillCoveragePercentage}%`,
+                    }}
+                  />
                 </div>
               </div>
+
+              {/* PLACEMENT READINESS */}
 
               <div className="skill-progress-item">
                 <div>
-                  <span>Problem Solving</span>
-                  <strong>69%</strong>
+                  <span>Placement Readiness</span>
+
+                  <strong>
+                    {placementReadiness}%
+                  </strong>
                 </div>
 
                 <div className="progress-track">
                   <div
                     className="progress-fill"
-                    style={{ width: "69%" }}
-                  ></div>
+                    style={{
+                      width: `${Math.min(
+                        100,
+                        Number(placementReadiness) || 0,
+                      )}%`,
+                    }}
+                  />
                 </div>
               </div>
+
+              {/* INTERNSHIP PARTICIPATION */}
 
               <div className="skill-progress-item">
                 <div>
-                  <span>Industry Readiness</span>
-                  <strong>63%</strong>
+                  <span>Internship Participation</span>
+
+                  <strong>
+                    {internshipParticipationPercentage}%
+                  </strong>
                 </div>
 
                 <div className="progress-track">
                   <div
                     className="progress-fill"
-                    style={{ width: "63%" }}
-                  ></div>
+                    style={{
+                      width: `${internshipParticipationPercentage}%`,
+                    }}
+                  />
                 </div>
               </div>
-
             </div>
           </div>
 
-          {/* PLACEMENT OVERVIEW */}
+          {/* ================= PLACEMENT OVERVIEW ================= */}
+
           <div className="institution-card">
-
             <div className="institution-card-header">
-
               <div>
-                <p className="card-label">
-                  PLACEMENT
-                </p>
+                <p className="card-label">PLACEMENT</p>
 
                 <h2>Placement Overview</h2>
               </div>
 
-              <button className="view-button">
+              <button
+                className="view-button"
+                onClick={() =>
+                  (window.location.href =
+                    "/institution/placements")
+                }
+              >
                 Details →
               </button>
-
             </div>
 
             <div className="placement-overview">
-
               <div className="placement-circle">
-
                 <div>
                   <strong>
                     {loading
                       ? "..."
-                      : `${dashboardData?.placementReadiness ?? 0}%`}
+                      : `${placementReadiness}%`}
                   </strong>
 
                   <span>Ready</span>
                 </div>
-
               </div>
 
               <div className="placement-details">
-
                 <div>
                   <span>Applications</span>
 
                   <strong>
                     {loading
                       ? "..."
-                      : dashboardData?.totalApplications ?? 0}
+                      : totalApplications}
                   </strong>
                 </div>
 
@@ -390,7 +592,7 @@ const fetchActivities = async () => {
                   <strong>
                     {loading
                       ? "..."
-                      : dashboardData?.selectedApplications ?? 0}
+                      : selectedApplications}
                   </strong>
                 </div>
 
@@ -400,25 +602,21 @@ const fetchActivities = async () => {
                   <strong>
                     {loading
                       ? "..."
-                      : dashboardData?.activeInternships ?? 0}
+                      : activeInternships}
                   </strong>
                 </div>
-
               </div>
-
             </div>
           </div>
-
         </section>
 
-        {/* LOWER SECTION */}
+        {/* ================= LOWER SECTION ================= */}
+
         <section className="institution-grid">
+          {/* ================= INDUSTRY PARTNERS ================= */}
 
-          {/* INDUSTRY PARTNERS */}
           <div className="institution-card">
-
             <div className="institution-card-header">
-
               <div>
                 <p className="card-label">
                   INDUSTRY ENGAGEMENT
@@ -427,48 +625,78 @@ const fetchActivities = async () => {
                 <h2>Industry Partnerships</h2>
               </div>
 
-              <button className="view-button">
+              <button
+                className="view-button"
+                onClick={() =>
+                  (window.location.href =
+                    "/institution/partners")
+                }
+              >
                 View Partners →
               </button>
-
             </div>
 
             <div className="partner-list">
+              {partners.length === 0 ? (
+                <p>
+                  No industry partners registered yet.
+                </p>
+              ) : (
+                partners.slice(0, 5).map((partner) => {
+                  const partnerName =
+                    partner.organization ||
+                    partner.name ||
+                    "Unknown Organization";
 
-  {partners.length === 0 ? (
-    <p>No industry partners registered yet.</p>
-  ) : (
-    partners.map((partner) => (
-      <div
-        className="partner-row"
-        key={partner._id}
-      >
-        <div className="partner-logo">
-          {partner.name?.charAt(0).toUpperCase()}
-        </div>
+                  const partnerSubtitle =
+                    partner.institution ||
+                    `${partner.opportunities || 0} opportunity${
+                      partner.opportunities === 1
+                        ? ""
+                        : "ies"
+                    }`;
 
-        <div>
-          <strong>{partner.name}</strong>
+                  const partnerInitial =
+                    partnerName
+                      .charAt(0)
+                      .toUpperCase();
 
-          <span>
-            {partner.institution ||
-              "Industry Partner"}
-          </span>
-        </div>
+                  return (
+                    <div
+                      className="partner-row"
+                      key={partnerName}
+                    >
+                      <div className="partner-logo">
+                        {partnerInitial}
+                      </div>
 
-        <small>Active</small>
-      </div>
-    ))
-  )}
+                      <div>
+                        <strong>
+                          {partnerName}
+                        </strong>
 
-</div>
+                        <span>
+                          {partnerSubtitle}
+                        </span>
+                      </div>
+
+                      <small>
+                        {partner.openOpportunities >
+                        0
+                          ? "Active"
+                          : "Connected"}
+                      </small>
+                    </div>
+                  );
+                })
+              )}
+            </div>
           </div>
 
-          {/* SKILL GAPS */}
+          {/* ================= SKILL GAPS ================= */}
+
           <div className="institution-card">
-
             <div className="institution-card-header">
-
               <div>
                 <p className="card-label">
                   SKILL GAPS
@@ -477,51 +705,57 @@ const fetchActivities = async () => {
                 <h2>Top Skill Gaps</h2>
               </div>
 
-              <button className="view-button">
+              <button
+                className="view-button"
+                onClick={() =>
+                  (window.location.href =
+                    "/institution/skill-gaps")
+                }
+              >
                 Analyze →
               </button>
-
             </div>
 
             <div className="gap-list">
+              {skillGaps.length === 0 ? (
+                <p>
+                  No skill-gap data available yet.
+                </p>
+              ) : (
+                skillGaps
+                  .slice(0, 5)
+                  .map((gap) => {
+                    const percentage =
+                      totalStudents > 0
+                        ? Math.round(
+                            (gap.count /
+                              totalStudents) *
+                              100,
+                          )
+                        : 0;
 
-  {skillGaps.length === 0 ? (
-    <p>No skill-gap data available yet.</p>
-  ) : (
-    skillGaps.slice(0, 5).map((gap) => {
+                    return (
+                      <div
+                        className="gap-row"
+                        key={gap.skill}
+                      >
+                        <span>{gap.skill}</span>
 
-      const percentage =
-        dashboardData?.totalStudents > 0
-          ? Math.round(
-              (gap.count /
-                dashboardData.totalStudents) *
-                100
-            )
-          : 0;
-
-      return (
-        <div
-          className="gap-row"
-          key={gap.skill}
-        >
-          <span>{gap.skill}</span>
-
-          <strong>{percentage}%</strong>
-        </div>
-      );
-    })
-  )}
-
-</div>
+                        <strong>
+                          {percentage}%
+                        </strong>
+                      </div>
+                    );
+                  })
+              )}
+            </div>
           </div>
-
         </section>
 
-        {/* RECENT ACTIVITY */}
+        {/* ================= RECENT ACTIVITY ================= */}
+
         <section className="institution-card activity-card">
-
           <div className="institution-card-header">
-
             <div>
               <p className="card-label">
                 RECENT ACTIVITY
@@ -530,49 +764,60 @@ const fetchActivities = async () => {
               <h2>Institution Updates</h2>
             </div>
 
-            <button className="view-button">
+            <button
+              className="view-button"
+              onClick={() =>
+                (window.location.href =
+                  "/institution/reports")
+              }
+            >
               View Reports →
             </button>
-
           </div>
 
           <div className="activity-list">
+            {activities.length === 0 ? (
+              <p>
+                No recent activity available.
+              </p>
+            ) : (
+              activities.map(
+                (activity, index) => (
+                  <div
+                    className="activity-row"
+                    key={
+                      activity._id ||
+                      activity.id ||
+                      index
+                    }
+                  >
+                    <span className="activity-dot"></span>
 
-  {activities.length === 0 ? (
-    <p>No recent activity available.</p>
-  ) : (
-    activities.map((activity, index) => (
-      <div
-        className="activity-row"
-        key={index}
-      >
-        <span className="activity-dot"></span>
+                    <div>
+                      <strong>
+                        {activity.title}
+                      </strong>
 
-        <div>
-          <strong>
-            {activity.title}
-          </strong>
+                      <p>
+                        {activity.description}
+                        {" · "}
+                        {activity.status}
+                      </p>
+                    </div>
 
-          <p>
-            {activity.description}
-            {" · "}
-            {activity.status}
-          </p>
-        </div>
-
-        <small>
-          {new Date(
-            activity.createdAt
-          ).toLocaleDateString()}
-        </small>
-      </div>
-    ))
-  )}
-
-</div>
-
+                    <small>
+                      {activity.createdAt
+                        ? new Date(
+                            activity.createdAt,
+                          ).toLocaleDateString()
+                        : "Recently"}
+                    </small>
+                  </div>
+                ),
+              )
+            )}
+          </div>
         </section>
-
       </main>
     </div>
   );

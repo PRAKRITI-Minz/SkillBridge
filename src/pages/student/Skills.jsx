@@ -1,139 +1,216 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
+
 import StudentSidebar from "./StudentSidebar";
 import "./StudentDashboard.css";
 
+const scoreToLevel = (score) => {
+  if (score >= 90) return "Expert";
+  if (score >= 70) return "Advanced";
+  if (score >= 40) return "Intermediate";
+  return "Beginner";
+};
+
+const levelToScore = (level) => {
+  const scores = {
+    Beginner: 25,
+    Intermediate: 50,
+    Advanced: 75,
+    Expert: 100,
+  };
+
+  return scores[level] || 0;
+};
+
 function Skills() {
-  const [skills, setSkills] = useState([]);
+  const navigate = useNavigate();
+
+  const [profile, setProfile] = useState(null);
+  const [assessmentResult, setAssessmentResult] = useState(null);
+
   const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
-  const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
-  const [skillName, setSkillName] = useState("");
-  const [skillLevel, setSkillLevel] = useState("Beginner");
-
   useEffect(() => {
-    const fetchProfile = async () => {
+    const fetchSkillsData = async () => {
       try {
+        setLoading(true);
+        setError("");
+
         const token = localStorage.getItem("token");
 
-        const response = await fetch(
-          "http://localhost:5000/api/users/me",
-          {
-            headers: {
-              Authorization: `Bearer ${token}`,
-            },
-          }
-        );
+        const [profileResponse, assessmentResponse] =
+          await Promise.all([
+            fetch("http://localhost:5000/api/users/me", {
+              headers: {
+                Authorization: `Bearer ${token}`,
+              },
+            }),
 
-        const data = await response.json();
+            fetch(
+              "http://localhost:5000/api/assessments/result",
+              {
+                headers: {
+                  Authorization: `Bearer ${token}`,
+                },
+              }
+            ),
+          ]);
 
-        if (!response.ok) {
+        const profileData = await profileResponse.json();
+        const assessmentData =
+          await assessmentResponse.json();
+
+        if (!profileResponse.ok) {
           throw new Error(
-            data.message || "Failed to load skills."
+            profileData.message ||
+              "Failed to load student profile."
           );
         }
 
-        setSkills(data.user.skills || []);
+        setProfile(profileData.user);
+
+        if (assessmentResponse.ok) {
+          setAssessmentResult(
+            assessmentData.result || null
+          );
+        } else {
+          setAssessmentResult(null);
+        }
       } catch (err) {
-        console.error("Skills fetch error:", err);
+        console.error("Skills page error:", err);
         setError(err.message);
       } finally {
         setLoading(false);
       }
     };
 
-    fetchProfile();
+    fetchSkillsData();
   }, []);
 
-  const saveSkills = async (updatedSkills) => {
-    try {
-      setSaving(true);
-      setMessage("");
-      setError("");
-
-      const token = localStorage.getItem("token");
-
-      const response = await fetch(
-        "http://localhost:5000/api/users/me/skills",
-        {
-          method: "PUT",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-          },
-          body: JSON.stringify({
-            skills: updatedSkills,
-          }),
-        }
-      );
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(
-          data.message || "Failed to save skills."
-        );
-      }
-
-      setSkills(data.skills || updatedSkills);
-
-      setMessage("Skills updated successfully.");
-    } catch (err) {
-      console.error("Skills save error:", err);
-      setError(err.message);
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const handleAddSkill = async () => {
-    const trimmedName = skillName.trim();
-
-    if (!trimmedName) {
-      setError("Please enter a skill name.");
-      return;
+  const technicalSkills = useMemo(() => {
+    if (
+      assessmentResult?.technicalSkills &&
+      assessmentResult.technicalSkills.length > 0
+    ) {
+      return assessmentResult.technicalSkills;
     }
 
-    const alreadyExists = skills.some(
-      (skill) =>
-        skill.name.toLowerCase() ===
-        trimmedName.toLowerCase()
+    return (
+      profile?.skills?.map((skill) => ({
+        name: skill.name,
+        score: levelToScore(skill.level),
+        level: skill.level,
+      })) || []
     );
+  }, [assessmentResult, profile]);
 
-    if (alreadyExists) {
-      setError("This skill is already in your profile.");
-      return;
+  const professionalSkills = useMemo(() => {
+    if (
+      assessmentResult?.professionalSkills &&
+      assessmentResult.professionalSkills.length > 0
+    ) {
+      return assessmentResult.professionalSkills;
     }
 
-    const updatedSkills = [
-      ...skills,
-      {
-        name: trimmedName,
-        level: skillLevel,
-      },
+    return (
+      profile?.softSkills?.map((skill) => ({
+        name: skill.name,
+        score: levelToScore(skill.level),
+        level: skill.level,
+      })) || []
+    );
+  }, [assessmentResult, profile]);
+
+  const allSkills = useMemo(
+    () => [...technicalSkills, ...professionalSkills],
+    [technicalSkills, professionalSkills]
+  );
+
+  const strongSkills = useMemo(
+    () =>
+      allSkills.filter(
+        (skill) => Number(skill.score) >= 75
+      ),
+    [allSkills]
+  );
+
+  const skillGaps = useMemo(() => {
+    const gapsFromAssessment =
+      assessmentResult?.gaps || [];
+
+    const gapsFromProfile =
+      profile?.skillGaps || [];
+
+    return [
+      ...new Set([
+        ...gapsFromAssessment,
+        ...gapsFromProfile,
+      ]),
     ];
+  }, [assessmentResult, profile]);
 
-    await saveSkills(updatedSkills);
+  const technicalAverage = useMemo(() => {
+    if (technicalSkills.length === 0) {
+      return 0;
+    }
 
-    setSkillName("");
-    setSkillLevel("Beginner");
-  };
-
-  const handleRemoveSkill = async (skillNameToRemove) => {
-    const updatedSkills = skills.filter(
-      (skill) =>
-        skill.name !== skillNameToRemove
+    const total = technicalSkills.reduce(
+      (sum, skill) => sum + Number(skill.score || 0),
+      0
     );
 
-    await saveSkills(updatedSkills);
+    return Math.round(total / technicalSkills.length);
+  }, [technicalSkills]);
+
+  const professionalAverage = useMemo(() => {
+    if (professionalSkills.length === 0) {
+      return 0;
+    }
+
+    const total = professionalSkills.reduce(
+      (sum, skill) => sum + Number(skill.score || 0),
+      0
+    );
+
+    return Math.round(
+      total / professionalSkills.length
+    );
+  }, [professionalSkills]);
+
+  const getSkillStatus = (score) => {
+    if (score >= 90) return "Expert";
+    if (score >= 75) return "Strong";
+    if (score >= 50) return "Developing";
+    return "Needs Improvement";
   };
+
+  if (loading) {
+    return (
+      <div className="student-dashboard">
+        <StudentSidebar />
+
+        <main className="student-main">
+          <section className="student-section">
+            <div className="student-question-card">
+              <h2>
+                Loading your skill profile...
+              </h2>
+
+              <p>
+                SkillBridge is loading your latest
+                assessment and profile data.
+              </p>
+            </div>
+          </section>
+        </main>
+      </div>
+    );
+  }
+
   return (
     <div className="student-dashboard">
-
       <StudentSidebar />
-
-      {/* ================= MAIN CONTENT ================= */}
 
       <main className="student-main">
 
@@ -151,12 +228,28 @@ function Skills() {
             </h1>
 
             <p className="student-header-description">
-              Assess your abilities, identify skill gaps and
-              understand what you need to become industry-ready.
+              Understand your assessed capabilities,
+              identify skill gaps and improve your
+              industry readiness.
             </p>
           </div>
 
         </header>
+
+
+        {/* ================= ERROR ================= */}
+
+        {error && (
+          <section className="student-section">
+            <div className="student-assessment-note">
+              <span>!</span>
+
+              <p>
+                {error}
+              </p>
+            </div>
+          </section>
+        )}
 
 
         {/* ================= SKILL SUMMARY ================= */}
@@ -175,8 +268,18 @@ function Skills() {
               </h2>
             </div>
 
-            <button className="student-action">
-              Take Assessment →
+            <button
+              type="button"
+              className="student-action"
+              onClick={() =>
+                navigate(
+                  "/student/skill-assessment"
+                )
+              }
+            >
+              {assessmentResult
+                ? "Retake Assessment →"
+                : "Take Assessment →"}
             </button>
 
           </div>
@@ -184,298 +287,115 @@ function Skills() {
 
           <div className="student-stats">
 
-  <div className="student-stat-card">
-    <span>TOTAL SKILLS</span>
-    <strong>{skills.length}</strong>
-    <small>Added to your profile</small>
-  </div>
+            <div className="student-stat-card">
+              <span>
+                TOTAL SKILLS
+              </span>
 
-  <div className="student-stat-card">
-    <span>ADVANCED / EXPERT</span>
-    <strong>
-      {
-        skills.filter(
-          (skill) =>
-            skill.level === "Advanced" ||
-            skill.level === "Expert"
-        ).length
-      }
-    </strong>
-    <small>Strong proficiency</small>
-  </div>
+              <strong>
+                {allSkills.length}
+              </strong>
 
-  <div className="student-stat-card">
-    <span>INTERMEDIATE</span>
-    <strong>
-      {
-        skills.filter(
-          (skill) =>
-            skill.level === "Intermediate"
-        ).length
-      }
-    </strong>
-    <small>Developing proficiency</small>
-  </div>
+              <small>
+                Skills in your profile
+              </small>
+            </div>
 
-  <div className="student-stat-card">
-    <span>BEGINNER</span>
-    <strong>
-      {
-        skills.filter(
-          (skill) =>
-            skill.level === "Beginner"
-        ).length
-      }
-    </strong>
-    <small>Skills to develop</small>
-  </div>
 
-</div>
+            <div className="student-stat-card">
+              <span>
+                ASSESSMENT VERIFIED
+              </span>
+
+              <strong>
+                {assessmentResult
+                  ? allSkills.length
+                  : 0}
+              </strong>
+
+              <small>
+                Skills evaluated in assessment
+              </small>
+            </div>
+
+
+            <div className="student-stat-card">
+              <span>
+                STRONG SKILLS
+              </span>
+
+              <strong>
+                {strongSkills.length}
+              </strong>
+
+              <small>
+                75% proficiency or above
+              </small>
+            </div>
+
+
+            <div className="student-stat-card">
+              <span>
+                SKILL GAPS
+              </span>
+
+              <strong>
+                {skillGaps.length}
+              </strong>
+
+              <small>
+                Areas recommended for improvement
+              </small>
+            </div>
+
+          </div>
 
         </section>
 
-        {/* ================= ADD SKILL ================= */}
 
-<section className="student-section">
+        {/* ================= ASSESSMENT SCORE ================= */}
 
-  <div className="student-section-heading">
+        {assessmentResult && (
+          <section className="student-section">
 
-    <div>
-      <p className="student-label">
-        UPDATE PROFILE
-      </p>
+            <div className="student-recommendation-summary">
 
-      <h2>
-        Add a skill
-      </h2>
-    </div>
+              <div>
 
-  </div>
+                <p className="student-label">
+                  LATEST ASSESSMENT
+                </p>
 
+                <h2>
+                  Your assessed skill profile
+                </h2>
 
-  <div className="student-assessment-card">
+                <p>
+                  This profile is generated from your
+                  latest technical, professional and
+                  aptitude assessment.
+                </p>
 
-    <div style={{ flex: 1 }}>
-
-      <p className="student-label">
-        SKILL PROFILE
-      </p>
-
-      <h2>
-        Tell SkillBridge what you know
-      </h2>
-
-      <p>
-        Add your current skills and proficiency level.
-        These skills will be used to calculate opportunity
-        matches and identify skill gaps.
-      </p>
-
-      <div
-        style={{
-          display: "flex",
-          gap: "12px",
-          marginTop: "20px",
-          flexWrap: "wrap",
-        }}
-      >
-
-        <input
-          type="text"
-          placeholder="e.g. JavaScript"
-          value={skillName}
-          onChange={(e) =>
-            setSkillName(e.target.value)
-          }
-          style={{
-            padding: "12px 14px",
-            borderRadius: "8px",
-            border: "1px solid rgba(255,255,255,0.15)",
-            background: "rgba(255,255,255,0.05)",
-            color: "inherit",
-            minWidth: "220px",
-          }}
-        />
+              </div>
 
 
-        <select
-          value={skillLevel}
-          onChange={(e) =>
-            setSkillLevel(e.target.value)
-          }
-          style={{
-            padding: "12px 14px",
-            borderRadius: "8px",
-            border: "1px solid rgba(255,255,255,0.15)",
-            background: "rgba(255,255,255,0.05)",
-            color: "inherit",
-          }}
-        >
+              <div className="student-match-score">
 
-          <option value="Beginner">
-            Beginner
-          </option>
+                <strong>
+                  {assessmentResult.overallScore}%
+                </strong>
 
-          <option value="Intermediate">
-            Intermediate
-          </option>
+                <span>
+                  Overall Score
+                </span>
 
-          <option value="Advanced">
-            Advanced
-          </option>
-
-          <option value="Expert">
-            Expert
-          </option>
-
-        </select>
-
-
-        <button
-          onClick={handleAddSkill}
-          disabled={saving}
-        >
-          {saving
-            ? "Saving..."
-            : "Add Skill →"}
-        </button>
-
-      </div>
-
-
-      {message && (
-        <p style={{ marginTop: "12px" }}>
-          ✓ {message}
-        </p>
-      )}
-
-      {error && (
-        <p style={{ marginTop: "12px" }}>
-          {error}
-        </p>
-      )}
-
-    </div>
-
-  </div>
-
-</section>        
-
-      {/* ================= YOUR REAL SKILLS ================= */}
-
-<section className="student-section">
-
-  <div className="student-section-heading">
-
-    <div>
-
-      <p className="student-label">
-        YOUR PROFILE
-      </p>
-
-      <h2>
-        Skills stored in SkillBridge
-      </h2>
-
-    </div>
-
-  </div>
-
-
-  {loading ? (
-
-    <p>
-      Loading your skills...
-    </p>
-
-  ) : skills.length === 0 ? (
-
-    <div className="student-gap-card">
-
-      <strong>
-        No skills added yet.
-      </strong>
-
-      <p>
-        Add your first skill above to start
-        receiving personalized recommendations.
-      </p>
-
-    </div>
-
-  ) : (
-
-    <div className="student-skill-grid">
-
-      {skills.map((skill) => {
-
-        const proficiency =
-          skill.level === "Expert"
-            ? 100
-            : skill.level === "Advanced"
-            ? 80
-            : skill.level === "Intermediate"
-            ? 60
-            : 30;
-
-        return (
-          <div
-            className="student-skill-card"
-            key={skill.name}
-          >
-
-            <div className="student-skill-top">
-
-              <h3>
-                {skill.name}
-              </h3>
-
-              <span>
-                {skill.level}
-              </span>
+              </div>
 
             </div>
 
+          </section>
+        )}
 
-            <div className="student-progress">
-
-              <div
-                className="student-progress-fill"
-                style={{
-                  width: `${proficiency}%`,
-                }}
-              ></div>
-
-            </div>
-
-
-            <small>
-              {proficiency}% proficiency
-            </small>
-
-
-            <button
-              onClick={() =>
-                handleRemoveSkill(skill.name)
-              }
-              disabled={saving}
-              style={{
-                marginTop: "10px",
-              }}
-            >
-              Remove
-            </button>
-
-          </div>
-        );
-
-      })}
-
-    </div>
-
-  )}
-
-</section>
 
         {/* ================= TECHNICAL SKILLS ================= */}
 
@@ -496,231 +416,74 @@ function Skills() {
           </div>
 
 
-          <div className="student-skill-grid">
+          {technicalSkills.length === 0 ? (
+            <div className="student-assessment-note">
+              <span>◆</span>
 
-            <div className="student-skill-card">
-
-              <div className="student-skill-top">
-                <h3>C++</h3>
-                <span>Strong</span>
-              </div>
-
-              <div className="student-progress">
-                <div
-                  className="student-progress-fill"
-                  style={{ width: "82%" }}
-                ></div>
-              </div>
-
-              <small>
-                82% proficiency
-              </small>
-
-            </div>
-
-
-            <div className="student-skill-card">
-
-              <div className="student-skill-top">
-                <h3>JavaScript</h3>
-                <span>Strong</span>
-              </div>
-
-              <div className="student-progress">
-                <div
-                  className="student-progress-fill"
-                  style={{ width: "80%" }}
-                ></div>
-              </div>
-
-              <small>
-                80% proficiency
-              </small>
-
-            </div>
-
-
-            <div className="student-skill-card">
-
-              <div className="student-skill-top">
-                <h3>React</h3>
-                <span>Strong</span>
-              </div>
-
-              <div className="student-progress">
-                <div
-                  className="student-progress-fill"
-                  style={{ width: "82%" }}
-                ></div>
-              </div>
-
-              <small>
-                82% proficiency
-              </small>
-
-            </div>
-
-
-            <div className="student-skill-card">
-
-              <div className="student-skill-top">
-                <h3>Node.js</h3>
-                <span>Developing</span>
-              </div>
-
-              <div className="student-progress">
-                <div
-                  className="student-progress-fill"
-                  style={{ width: "61%" }}
-                ></div>
-              </div>
-
-              <small>
-                61% proficiency
-              </small>
-
-            </div>
-
-          </div>
-
-        </section>
-
-
-        {/* ================= DATA & DATABASE ================= */}
-
-        <section className="student-section">
-
-          <div className="student-section-heading">
-
-            <div>
-              <p className="student-label">
-                DATA & DATABASE
+              <p>
+                Complete the skill assessment to
+                generate your technical skill profile.
               </p>
-
-              <h2>
-                Data management skills
-              </h2>
             </div>
+          ) : (
+            <div className="student-skill-grid">
 
-          </div>
+              {technicalSkills.map((skill) => {
+
+                const score =
+                  Number(skill.score) || 0;
+
+                return (
+                  <div
+                    className="student-skill-card"
+                    key={skill.name}
+                  >
+
+                    <div className="student-skill-top">
+
+                      <h3>
+                        {skill.name}
+                      </h3>
+
+                      <span>
+                        {getSkillStatus(score)}
+                      </span>
+
+                    </div>
 
 
-          <div className="student-skill-grid">
+                    <div className="student-progress">
 
-            <div className="student-skill-card">
+                      <div
+                        className="student-progress-fill"
+                        style={{
+                          width: `${Math.min(
+                            score,
+                            100
+                          )}%`,
+                        }}
+                      ></div>
 
-              <div className="student-skill-top">
-                <h3>SQL</h3>
-                <span>Needs Improvement</span>
-              </div>
+                    </div>
 
-              <div className="student-progress">
-                <div
-                  className="student-progress-fill"
-                  style={{ width: "45%" }}
-                ></div>
-              </div>
 
-              <small>
-                45% proficiency
-              </small>
+                    <small>
+                      {score}% proficiency •{" "}
+                      {skill.level ||
+                        scoreToLevel(score)}
+                    </small>
+
+                  </div>
+                );
+              })}
 
             </div>
-
-
-            <div className="student-skill-card">
-
-              <div className="student-skill-top">
-                <h3>MongoDB</h3>
-                <span>Developing</span>
-              </div>
-
-              <div className="student-progress">
-                <div
-                  className="student-progress-fill"
-                  style={{ width: "58%" }}
-                ></div>
-              </div>
-
-              <small>
-                58% proficiency
-              </small>
-
-            </div>
-
-          </div>
+          )}
 
         </section>
 
 
-        {/* ================= DSA ================= */}
-
-        <section className="student-section">
-
-          <div className="student-section-heading">
-
-            <div>
-              <p className="student-label">
-                COMPUTER SCIENCE
-              </p>
-
-              <h2>
-                Problem solving & DSA
-              </h2>
-            </div>
-
-          </div>
-
-
-          <div className="student-skill-grid">
-
-            <div className="student-skill-card">
-
-              <div className="student-skill-top">
-                <h3>Data Structures</h3>
-                <span>Developing</span>
-              </div>
-
-              <div className="student-progress">
-                <div
-                  className="student-progress-fill"
-                  style={{ width: "65%" }}
-                ></div>
-              </div>
-
-              <small>
-                65% proficiency
-              </small>
-
-            </div>
-
-
-            <div className="student-skill-card">
-
-              <div className="student-skill-top">
-                <h3>Algorithms</h3>
-                <span>Developing</span>
-              </div>
-
-              <div className="student-progress">
-                <div
-                  className="student-progress-fill"
-                  style={{ width: "60%" }}
-                ></div>
-              </div>
-
-              <small>
-                60% proficiency
-              </small>
-
-            </div>
-
-          </div>
-
-        </section>
-
-
-        {/* ================= SOFT SKILLS ================= */}
+        {/* ================= PROFESSIONAL SKILLS ================= */}
 
         <section className="student-section">
 
@@ -739,45 +502,133 @@ function Skills() {
           </div>
 
 
+          {professionalSkills.length === 0 ? (
+            <div className="student-assessment-note">
+              <span>◆</span>
+
+              <p>
+                Complete the assessment to generate
+                your professional skill profile.
+              </p>
+            </div>
+          ) : (
+            <div className="student-skill-grid">
+
+              {professionalSkills.map((skill) => {
+
+                const score =
+                  Number(skill.score) || 0;
+
+                return (
+                  <div
+                    className="student-skill-card"
+                    key={skill.name}
+                  >
+
+                    <div className="student-skill-top">
+
+                      <h3>
+                        {skill.name}
+                      </h3>
+
+                      <span>
+                        {getSkillStatus(score)}
+                      </span>
+
+                    </div>
+
+
+                    <div className="student-progress">
+
+                      <div
+                        className="student-progress-fill"
+                        style={{
+                          width: `${Math.min(
+                            score,
+                            100
+                          )}%`,
+                        }}
+                      ></div>
+
+                    </div>
+
+
+                    <small>
+                      {score}% proficiency •{" "}
+                      {skill.level ||
+                        scoreToLevel(score)}
+                    </small>
+
+                  </div>
+                );
+              })}
+
+            </div>
+          )}
+
+        </section>
+
+
+        {/* ================= APTITUDE ================= */}
+
+        <section className="student-section">
+
+          <div className="student-section-heading">
+
+            <div>
+              <p className="student-label">
+                APTITUDE
+              </p>
+
+              <h2>
+                Logical & quantitative reasoning
+              </h2>
+            </div>
+
+          </div>
+
+
           <div className="student-skill-grid">
 
             <div className="student-skill-card">
 
               <div className="student-skill-top">
-                <h3>Communication</h3>
-                <span>Good</span>
+
+                <h3>
+                  Aptitude Performance
+                </h3>
+
+                <span>
+                  {assessmentResult
+                    ? getSkillStatus(
+                        assessmentResult.aptitudeScore
+                      )
+                    : "Not Assessed"}
+                </span>
+
               </div>
+
 
               <div className="student-progress">
+
                 <div
                   className="student-progress-fill"
-                  style={{ width: "70%" }}
+                  style={{
+                    width: `${
+                      assessmentResult
+                        ? assessmentResult.aptitudeScore
+                        : 0
+                    }%`,
+                  }}
                 ></div>
+
               </div>
+
 
               <small>
-                70% proficiency
-              </small>
-
-            </div>
-
-
-            <div className="student-skill-card">
-
-              <div className="student-skill-top">
-                <h3>Teamwork</h3>
-                <span>Strong</span>
-              </div>
-
-              <div className="student-progress">
-                <div
-                  className="student-progress-fill"
-                  style={{ width: "78%" }}
-                ></div>
-              </div>
-
-              <small>
-                78% proficiency
+                {assessmentResult
+                  ? `${assessmentResult.aptitudeScore}% assessment score`
+                  : "Complete the assessment to measure aptitude"}
               </small>
 
             </div>
@@ -806,35 +657,167 @@ function Skills() {
           </div>
 
 
-          <div className="student-gap-grid">
+          {skillGaps.length === 0 ? (
+            <div className="student-assessment-note">
+              <span>✓</span>
 
-            <div className="student-gap-card">
-              <strong>SQL</strong>
-              <span>High Priority</span>
               <p>
-                Improve database querying and data management
-                fundamentals.
+                No assessment skill gaps have been
+                identified yet.
               </p>
+            </div>
+          ) : (
+            <div className="student-gap-grid">
+
+              {skillGaps.map((skill) => (
+                <div
+                  className="student-gap-card"
+                  key={skill}
+                >
+
+                  <strong>
+                    {skill}
+                  </strong>
+
+                  <span>
+                    Recommended
+                  </span>
+
+                  <p>
+                    Continue developing this skill
+                    through practice, projects and
+                    industry-relevant learning.
+                  </p>
+
+                </div>
+              ))}
+
+            </div>
+          )}
+
+        </section>
+
+
+        {/* ================= PERFORMANCE SUMMARY ================= */}
+
+        <section className="student-section">
+
+          <div className="student-section-heading">
+
+            <div>
+              <p className="student-label">
+                PERFORMANCE SUMMARY
+              </p>
+
+              <h2>
+                Your assessment breakdown
+              </h2>
+            </div>
+
+          </div>
+
+
+          <div className="student-skill-grid">
+
+            <div className="student-skill-card">
+
+              <div className="student-skill-top">
+                <h3>
+                  Technical
+                </h3>
+
+                <span>
+                  {assessmentResult
+                    ? `${assessmentResult.technicalScore}%`
+                    : "—"}
+                </span>
+              </div>
+
+              <div className="student-progress">
+                <div
+                  className="student-progress-fill"
+                  style={{
+                    width: `${
+                      assessmentResult
+                        ? assessmentResult.technicalScore
+                        : technicalAverage
+                    }%`,
+                  }}
+                ></div>
+              </div>
+
+              <small>
+                Technical skill assessment
+              </small>
+
             </div>
 
 
-            <div className="student-gap-card">
-              <strong>System Design</strong>
-              <span>High Priority</span>
-              <p>
-                Develop understanding of scalable software
-                architecture and system components.
-              </p>
+            <div className="student-skill-card">
+
+              <div className="student-skill-top">
+                <h3>
+                  Professional
+                </h3>
+
+                <span>
+                  {assessmentResult
+                    ? `${assessmentResult.professionalScore}%`
+                    : "—"}
+                </span>
+              </div>
+
+              <div className="student-progress">
+                <div
+                  className="student-progress-fill"
+                  style={{
+                    width: `${
+                      assessmentResult
+                        ? assessmentResult.professionalScore
+                        : professionalAverage
+                    }%`,
+                  }}
+                ></div>
+              </div>
+
+              <small>
+                Professional skill assessment
+              </small>
+
             </div>
 
 
-            <div className="student-gap-card">
-              <strong>Node.js</strong>
-              <span>Medium Priority</span>
-              <p>
-                Strengthen backend development and API building
-                skills.
-              </p>
+            <div className="student-skill-card">
+
+              <div className="student-skill-top">
+                <h3>
+                  Aptitude
+                </h3>
+
+                <span>
+                  {assessmentResult
+                    ? `${assessmentResult.aptitudeScore}%`
+                    : "—"}
+                </span>
+              </div>
+
+              <div className="student-progress">
+                <div
+                  className="student-progress-fill"
+                  style={{
+                    width: `${
+                      assessmentResult
+                        ? assessmentResult.aptitudeScore
+                        : 0
+                    }%`,
+                  }}
+                ></div>
+              </div>
+
+              <small>
+                Logical and quantitative reasoning
+              </small>
+
             </div>
 
           </div>
@@ -851,23 +834,34 @@ function Skills() {
             <div>
 
               <p className="student-label">
-                READY TO UPDATE YOUR PROFILE?
+                KEEP YOUR PROFILE CURRENT
               </p>
 
               <h2>
-                Take a skill assessment
+                {assessmentResult
+                  ? "Retake your assessment when your skills grow."
+                  : "Complete your skill assessment."}
               </h2>
 
               <p>
-                Answer a short set of questions and SkillBridge
-                will help identify your strengths and areas
-                where you can improve.
+                Your assessment results influence
+                your SkillBridge profile, skill-gap
+                insights and opportunity matching.
               </p>
 
             </div>
 
-            <button>
-              Start Assessment →
+            <button
+              type="button"
+              onClick={() =>
+                navigate(
+                  "/student/skill-assessment"
+                )
+              }
+            >
+              {assessmentResult
+                ? "Retake Assessment →"
+                : "Start Assessment →"}
             </button>
 
           </div>
@@ -875,7 +869,6 @@ function Skills() {
         </section>
 
       </main>
-
     </div>
   );
 }

@@ -1,165 +1,441 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import InstitutionSidebar from "./InstitutionSidebar";
 
 function InternshipAnalytics() {
   const [data, setData] = useState(null);
-const [loading, setLoading] = useState(true);
-const [error, setError] = useState("");
+  const [overviewData, setOverviewData] = useState(null);
+  const [institutionUser, setInstitutionUser] = useState(null);
 
-useEffect(() => {
-  const fetchInternshipAnalytics = async () => {
-    try {
-      const token = localStorage.getItem("token");
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
-      if (!token) {
-        throw new Error("Please login again.");
-      }
+  useEffect(() => {
+    const token = localStorage.getItem("token");
 
-      const response = await fetch(
-        "http://localhost:5000/api/dashboard/institution/internships",
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
+    if (!token) {
+      setError("Please login again.");
+      setLoading(false);
+      return;
+    }
+
+    const headers = {
+      Authorization: `Bearer ${token}`,
+    };
+
+    const fetchInternshipAnalytics = async () => {
+      try {
+        const response = await fetch(
+          "http://localhost:5000/api/analytics/institution/internships",
+          {
+            method: "GET",
+            headers,
           },
+        );
+
+        const result = await response.json();
+
+        if (!response.ok) {
+          throw new Error(
+            result.message ||
+              "Failed to fetch internship analytics.",
+          );
         }
-      );
 
-      const result = await response.json();
+        setData(result);
+      } catch (err) {
+        console.error(
+          "Internship analytics error:",
+          err,
+        );
+        setError(err.message);
+      }
+    };
 
-      if (!response.ok) {
-        throw new Error(
-          result.message ||
-            "Failed to fetch internship analytics."
+    const fetchOverviewAnalytics = async () => {
+      try {
+        const response = await fetch(
+          "http://localhost:5000/api/analytics/institution/overview",
+          {
+            method: "GET",
+            headers,
+          },
+        );
+
+        const result = await response.json();
+
+        if (!response.ok) {
+          throw new Error(
+            result.message ||
+              "Failed to fetch institution overview.",
+          );
+        }
+
+        setOverviewData(result.overview || null);
+      } catch (err) {
+        console.error(
+          "Institution overview error:",
+          err,
         );
       }
+    };
 
-      setData(result);
-    } catch (err) {
-      console.error(
-        "Internship analytics error:",
-        err
-      );
+    const fetchInstitutionUser = async () => {
+      try {
+        const response = await fetch(
+          "http://localhost:5000/api/users/me",
+          {
+            method: "GET",
+            headers,
+          },
+        );
 
-      setError(err.message);
-    } finally {
+        const result = await response.json();
+
+        if (!response.ok) {
+          throw new Error(
+            result.message ||
+              "Failed to fetch institution profile.",
+          );
+        }
+
+        setInstitutionUser(result.user || null);
+      } catch (err) {
+        console.error(
+          "Institution profile error:",
+          err,
+        );
+      }
+    };
+
+    const loadData = async () => {
+      setLoading(true);
+
+      await Promise.all([
+        fetchInternshipAnalytics(),
+        fetchOverviewAnalytics(),
+        fetchInstitutionUser(),
+      ]);
+
       setLoading(false);
-    }
+    };
+
+    loadData();
+  }, []);
+
+  const summary = data?.summary || {};
+
+  const status = data?.status || {
+    "Not Started": 0,
+    "In Progress": 0,
+    Completed: 0,
   };
 
-  fetchInternshipAnalytics();
-}, []);
+  const internships = data?.internships || [];
+
+  const totalInternships =
+    summary.totalInternships || 0;
+
+  const notStarted =
+    summary.notStarted || 0;
+
+  const inProgress =
+    summary.inProgress || 0;
+
+  const completed =
+    summary.completed || 0;
+
+  const averageProgress =
+    summary.averageProgress || 0;
+
+  const completionRate =
+    summary.completionRate || 0;
+
+  const totalStudents =
+    overviewData?.totalStudents || 0;
+
+  /*
+    This is the number of internship records currently
+    returned by the analytics endpoint.
+
+    We do not call this "participating students",
+    because one student can have more than one record.
+  */
+
+  const recordsPerStudent =
+    totalStudents > 0
+      ? Number(
+          (
+            (totalInternships / totalStudents) *
+            100
+          ).toFixed(1),
+        )
+      : 0;
+
+  /*
+    Group the returned internship records by type.
+  */
+
+  const typeDistribution = useMemo(() => {
+    const map = {};
+
+    internships.forEach((internship) => {
+      const type =
+        internship.type || "Unknown";
+
+      if (!map[type]) {
+        map[type] = 0;
+      }
+
+      map[type] += 1;
+    });
+
+    return Object.entries(map)
+      .map(([type, count]) => ({
+        type,
+        count,
+      }))
+      .sort((a, b) => b.count - a.count);
+  }, [internships]);
+
+  /*
+    Group the returned internship records by organization.
+  */
+
+  const partnerDistribution = useMemo(() => {
+    const map = {};
+
+    internships.forEach((internship) => {
+      const organization =
+        internship.organization ||
+        "Unknown Organization";
+
+      if (!map[organization]) {
+        map[organization] = 0;
+      }
+
+      map[organization] += 1;
+    });
+
+    return Object.entries(map)
+      .map(([organization, count]) => ({
+        organization,
+        count,
+      }))
+      .sort((a, b) => b.count - a.count);
+  }, [internships]);
+
+  /*
+    Group the returned internship records by department.
+
+    We show counts rather than percentages because the
+    endpoint does not provide the total student population
+    for each department.
+  */
+
+  const departmentDistribution = useMemo(() => {
+    const map = {};
+
+    internships.forEach((internship) => {
+      const department =
+        internship.department ||
+        "Not Specified";
+
+      if (!map[department]) {
+        map[department] = 0;
+      }
+
+      map[department] += 1;
+    });
+
+    return Object.entries(map)
+      .map(([department, count]) => ({
+        department,
+        count,
+      }))
+      .sort((a, b) => b.count - a.count);
+  }, [internships]);
+
+  const institutionName =
+    institutionUser?.institution ||
+    "Institution";
+
+  const institutionAdminName =
+    institutionUser?.name ||
+    "Institution Admin";
+
+  const institutionInitial =
+    institutionName.charAt(0).toUpperCase() || "I";
+
+  const goToReports = () => {
+    window.location.href =
+      "/institution/reports";
+  };
+
+  const goToPartners = () => {
+    window.location.href =
+      "/institution/partners";
+  };
+
   return (
     <div className="institution-page">
       <InstitutionSidebar />
 
       <main className="institution-main">
-        {error && (
-  <div className="dashboard-error">
-    {error}
-  </div>
-)}
+        {/* ================= HEADER ================= */}
+
         <header className="institution-header">
           <div>
-            <p className="institution-eyebrow">INTERNSHIP ANALYTICS</p>
+            <p className="institution-eyebrow">
+              INTERNSHIP ANALYTICS
+            </p>
+
             <h1>Internship Analytics</h1>
+
             <p>
-              Monitor internship participation, opportunities, applications
-              and student industry exposure.
+              Monitor internship participation,
+              progress, completion and student
+              industry exposure.
             </p>
           </div>
 
           <div className="institution-profile">
-            <div className="institution-avatar">I</div>
+            <div className="institution-avatar">
+              {institutionInitial}
+            </div>
+
             <div>
-              <strong>IIT (ISM) Dhanbad</strong>
-              <span>Institution Admin</span>
+              <strong>
+                {institutionName}
+              </strong>
+
+              <span>
+                {institutionAdminName}
+              </span>
             </div>
           </div>
         </header>
 
-        {/* Overview Stats */}
+        {/* ================= ERROR ================= */}
+
+        {error && (
+          <div className="dashboard-error">
+            {error}
+          </div>
+        )}
+
+        {/* ================= OVERVIEW STATS ================= */}
+
         <section className="institution-stats">
-          <div className="institution-stat-card">
-            <span className="stat-icon">▤</span>
-            <div>
-              <p>Internship Participation</p>
-              <h2>
-  {loading
-    ? "..."
-    : data?.totalStudents > 0
-    ? `${Math.round(
-        ((data?.selectedInterns ?? 0) /
-          data.totalStudents) *
-          100
-      )}%`
-    : "0%"}
-</h2>
+          {/* TOTAL INTERNSHIP RECORDS */}
 
-<small>
-  Students with selected internships
-</small>
+          <div className="institution-stat-card">
+            <span className="stat-icon">
+              ▤
+            </span>
+
+            <div>
+              <p>Total Internships</p>
+
+              <h2>
+                {loading
+                  ? "..."
+                  : totalInternships}
+              </h2>
+
+              <small>
+                Internship records in the institution
+              </small>
             </div>
           </div>
 
-          <div className="institution-stat-card">
-            <span className="stat-icon">◇</span>
-            <div>
-              <p>Active Opportunities</p>
-              <h2>
-  {loading
-    ? "..."
-    : data?.activeInternships ?? 0}
-</h2>
+          {/* IN PROGRESS */}
 
-<small>
-  Currently available
-</small>
+          <div className="institution-stat-card">
+            <span className="stat-icon">
+              ◇
+            </span>
+
+            <div>
+              <p>In Progress</p>
+
+              <h2>
+                {loading
+                  ? "..."
+                  : inProgress}
+              </h2>
+
+              <small>
+                Currently active internship records
+              </small>
             </div>
           </div>
 
-          <div className="institution-stat-card">
-            <span className="stat-icon">◯</span>
-            <div>
-              <p>Applications</p>
-              <h2>
-  {loading
-    ? "..."
-    : data?.internshipApplications ?? 0}
-</h2>
+          {/* COMPLETED */}
 
-<small>
-  Internship applications
-</small>
+          <div className="institution-stat-card">
+            <span className="stat-icon">
+              ◯
+            </span>
+
+            <div>
+              <p>Completed</p>
+
+              <h2>
+                {loading
+                  ? "..."
+                  : completed}
+              </h2>
+
+              <small>
+                Successfully completed internships
+              </small>
             </div>
           </div>
 
-          <div className="institution-stat-card">
-            <span className="stat-icon">◆</span>
-            <div>
-              <p>Completed Internships</p>
-              <h2>
-  {loading
-    ? "..."
-    : data?.selectedInterns ?? 0}
-</h2>
+          {/* AVERAGE PROGRESS */}
 
-<small>
-  Selected internship applications
-</small>
+          <div className="institution-stat-card">
+            <span className="stat-icon">
+              ◆
+            </span>
+
+            <div>
+              <p>Average Progress</p>
+
+              <h2>
+                {loading
+                  ? "..."
+                  : `${averageProgress}%`}
+              </h2>
+
+              <small>
+                Across current internship records
+              </small>
             </div>
           </div>
         </section>
 
-        {/* Internship Overview */}
+        {/* ================= OVERVIEW ================= */}
+
         <section className="institution-grid">
+          {/* PARTICIPATION / STATUS */}
+
           <div className="institution-card">
             <div className="institution-card-header">
               <div>
-                <p className="card-label">INTERNSHIP PARTICIPATION</p>
-                <h2>Student Participation</h2>
+                <p className="card-label">
+                  INTERNSHIP STATUS
+                </p>
+
+                <h2>
+                  Internship Progress
+                </h2>
               </div>
 
-              <button className="view-button">
+              <button
+                className="view-button"
+                onClick={goToReports}
+              >
                 Detailed Report →
               </button>
             </div>
@@ -167,295 +443,474 @@ useEffect(() => {
             <div className="placement-overview">
               <div className="placement-circle">
                 <div>
-                  <strong>68%</strong>
-                  <span>Participating</span>
+                  <strong>
+                    {loading
+                      ? "..."
+                      : `${completionRate}%`}
+                  </strong>
+
+                  <span>
+                    Completed
+                  </span>
                 </div>
               </div>
 
               <div className="placement-details">
                 <div>
-                  <span>Total Students</span>
-                  <strong>2,480</strong>
+                  <span>
+                    Total Records
+                  </span>
+
+                  <strong>
+                    {loading
+                      ? "..."
+                      : totalInternships}
+                  </strong>
                 </div>
 
                 <div>
-                  <span>Participating</span>
-                  <strong>1,686</strong>
+                  <span>
+                    Not Started
+                  </span>
+
+                  <strong>
+                    {loading
+                      ? "..."
+                      : notStarted}
+                  </strong>
                 </div>
 
                 <div>
-                  <span>Completed</span>
-                  <strong>1,126</strong>
+                  <span>
+                    In Progress
+                  </span>
+
+                  <strong>
+                    {loading
+                      ? "..."
+                      : inProgress}
+                  </strong>
                 </div>
 
                 <div>
-                  <span>Currently Active</span>
-                  <strong>560</strong>
+                  <span>
+                    Completed
+                  </span>
+
+                  <strong>
+                    {loading
+                      ? "..."
+                      : completed}
+                  </strong>
                 </div>
               </div>
             </div>
           </div>
 
+          {/* STATUS BREAKDOWN */}
+
           <div className="institution-card">
             <div className="institution-card-header">
               <div>
-                <p className="card-label">APPLICATION FUNNEL</p>
-                <h2>Internship Applications</h2>
+                <p className="card-label">
+                  STATUS DISTRIBUTION
+                </p>
+
+                <h2>
+                  Internship Lifecycle
+                </h2>
               </div>
             </div>
 
             <div className="gap-list">
               <div className="gap-row">
-                <span>Applications</span>
-                <strong>2,840</strong>
+                <span>
+                  Not Started
+                </span>
+
+                <strong>
+                  {loading
+                    ? "..."
+                    : status["Not Started"] ||
+                      0}
+                </strong>
               </div>
 
               <div className="gap-row">
-                <span>Shortlisted</span>
-                <strong>1,420</strong>
+                <span>
+                  In Progress
+                </span>
+
+                <strong>
+                  {loading
+                    ? "..."
+                    : status["In Progress"] ||
+                      0}
+                </strong>
               </div>
 
               <div className="gap-row">
-                <span>Selected</span>
-                <strong>1,184</strong>
+                <span>
+                  Completed
+                </span>
+
+                <strong>
+                  {loading
+                    ? "..."
+                    : status.Completed || 0}
+                </strong>
               </div>
 
               <div className="gap-row">
-                <span>Started</span>
-                <strong>1,160</strong>
+                <span>
+                  Average Progress
+                </span>
+
+                <strong>
+                  {loading
+                    ? "..."
+                    : `${averageProgress}%`}
+                </strong>
               </div>
 
               <div className="gap-row">
-                <span>Completed</span>
-                <strong>1,126</strong>
+                <span>
+                  Completion Rate
+                </span>
+
+                <strong>
+                  {loading
+                    ? "..."
+                    : `${completionRate}%`}
+                </strong>
               </div>
             </div>
           </div>
         </section>
 
-        {/* Internship Types */}
+        {/* ================= INTERNSHIP TYPES ================= */}
+
         <section className="institution-card">
           <div className="institution-card-header">
             <div>
-              <p className="card-label">INTERNSHIP DISTRIBUTION</p>
-              <h2>Internships by Type</h2>
-            </div>
+              <p className="card-label">
+                INTERNSHIP DISTRIBUTION
+              </p>
 
-            <button className="view-button">
-              View Opportunities →
-            </button>
+              <h2>
+                Internships by Type
+              </h2>
+            </div>
           </div>
 
           <div className="skill-progress-list">
-            <div className="skill-progress-item">
-              <div>
-                <span>Software Development</span>
-                <strong>38%</strong>
-              </div>
+            {loading ? (
+              <p>
+                Loading internship types...
+              </p>
+            ) : typeDistribution.length ===
+              0 ? (
+              <p>
+                No internship records available
+                yet.
+              </p>
+            ) : (
+              typeDistribution
+                .map((item) => {
+                  const percentage =
+                    totalInternships > 0
+                      ? Math.round(
+                          (item.count /
+                            totalInternships) *
+                            100,
+                        )
+                      : 0;
 
-              <div className="progress-track">
-                <div
-                  className="progress-fill"
-                  style={{ width: "38%" }}
-                ></div>
-              </div>
-            </div>
+                  return (
+                    <div
+                      className="skill-progress-item"
+                      key={item.type}
+                    >
+                      <div>
+                        <span>
+                          {item.type}
+                        </span>
 
-            <div className="skill-progress-item">
-              <div>
-                <span>Research & Development</span>
-                <strong>24%</strong>
-              </div>
+                        <strong>
+                          {item.count} record
+                          {item.count === 1
+                            ? ""
+                            : "s"}{" "}
+                          · {percentage}%
+                        </strong>
+                      </div>
 
-              <div className="progress-track">
-                <div
-                  className="progress-fill"
-                  style={{ width: "24%" }}
-                ></div>
-              </div>
-            </div>
-
-            <div className="skill-progress-item">
-              <div>
-                <span>Data & Analytics</span>
-                <strong>17%</strong>
-              </div>
-
-              <div className="progress-track">
-                <div
-                  className="progress-fill"
-                  style={{ width: "17%" }}
-                ></div>
-              </div>
-            </div>
-
-            <div className="skill-progress-item">
-              <div>
-                <span>Core Engineering</span>
-                <strong>13%</strong>
-              </div>
-
-              <div className="progress-track">
-                <div
-                  className="progress-fill"
-                  style={{ width: "13%" }}
-                ></div>
-              </div>
-            </div>
-
-            <div className="skill-progress-item">
-              <div>
-                <span>Other Domains</span>
-                <strong>8%</strong>
-              </div>
-
-              <div className="progress-track">
-                <div
-                  className="progress-fill"
-                  style={{ width: "8%" }}
-                ></div>
-              </div>
-            </div>
+                      <div className="progress-track">
+                        <div
+                          className="progress-fill"
+                          style={{
+                            width: `${percentage}%`,
+                          }}
+                        />
+                      </div>
+                    </div>
+                  );
+                })
+            )}
           </div>
         </section>
 
-        {/* Department Participation + Industry Partners */}
+        {/* ================= DEPARTMENT + PARTNERS ================= */}
+
         <section className="institution-grid">
+          {/* DEPARTMENTS */}
+
           <div className="institution-card">
             <div className="institution-card-header">
               <div>
-                <p className="card-label">DEPARTMENT PARTICIPATION</p>
-                <h2>Internship Participation</h2>
-              </div>
+                <p className="card-label">
+                  DEPARTMENT DISTRIBUTION
+                </p>
 
-              <button className="view-button">
-                Compare →
-              </button>
+                <h2>
+                  Internship Records by Department
+                </h2>
+              </div>
             </div>
 
             <div className="gap-list">
-              <div className="gap-row">
-                <span>Computer Science & Engineering</span>
-                <strong>82%</strong>
-              </div>
+              {loading ? (
+                <p>
+                  Loading department data...
+                </p>
+              ) : departmentDistribution.length ===
+                0 ? (
+                <p>
+                  No department data available
+                  yet.
+                </p>
+              ) : (
+                departmentDistribution
+                  .slice(0, 8)
+                  .map((department) => (
+                    <div
+                      className="gap-row"
+                      key={department.department}
+                    >
+                      <span>
+                        {department.department}
+                      </span>
 
-              <div className="gap-row">
-                <span>Electronics & Communication</span>
-                <strong>74%</strong>
-              </div>
-
-              <div className="gap-row">
-                <span>Electrical Engineering</span>
-                <strong>69%</strong>
-              </div>
-
-              <div className="gap-row">
-                <span>Mechanical Engineering</span>
-                <strong>61%</strong>
-              </div>
+                      <strong>
+                        {department.count} record
+                        {department.count ===
+                        1
+                          ? ""
+                          : "s"}
+                      </strong>
+                    </div>
+                  ))
+              )}
             </div>
           </div>
+
+          {/* PARTNERS */}
 
           <div className="institution-card">
             <div className="institution-card-header">
               <div>
-                <p className="card-label">INDUSTRY ENGAGEMENT</p>
-                <h2>Top Internship Partners</h2>
+                <p className="card-label">
+                  INDUSTRY ENGAGEMENT
+                </p>
+
+                <h2>
+                  Internship Partners
+                </h2>
               </div>
 
-              <button className="view-button">
+              <button
+                className="view-button"
+                onClick={goToPartners}
+              >
                 View All →
               </button>
             </div>
 
             <div className="partner-list">
-              <div className="partner-row">
-                <div className="partner-logo">T</div>
+              {loading ? (
+                <p>
+                  Loading partner data...
+                </p>
+              ) : partnerDistribution.length ===
+                0 ? (
+                <p>
+                  No internship partner records
+                  available yet.
+                </p>
+              ) : (
+                partnerDistribution
+                  .slice(0, 5)
+                  .map((partner) => (
+                    <div
+                      className="partner-row"
+                      key={partner.organization}
+                    >
+                      <div className="partner-logo">
+                        {partner.organization
+                          .charAt(0)
+                          .toUpperCase()}
+                      </div>
 
-                <div>
-                  <strong>TechNova Solutions</strong>
-                  <span>42 internship opportunities</span>
-                </div>
+                      <div>
+                        <strong>
+                          {partner.organization}
+                        </strong>
 
-                <small>Active</small>
-              </div>
+                        <span>
+                          {partner.count} internship
+                          {partner.count ===
+                          1
+                            ? ""
+                            : "s"}
+                        </span>
+                      </div>
 
-              <div className="partner-row">
-                <div className="partner-logo">I</div>
-
-                <div>
-                  <strong>InnovateX Labs</strong>
-                  <span>26 internship opportunities</span>
-                </div>
-
-                <small>Active</small>
-              </div>
-
-              <div className="partner-row">
-                <div className="partner-logo">D</div>
-
-                <div>
-                  <strong>DataSphere Technologies</strong>
-                  <span>31 internship opportunities</span>
-                </div>
-
-                <small>Active</small>
-              </div>
+                      <small>
+                        Active Record
+                      </small>
+                    </div>
+                  ))
+              )}
             </div>
           </div>
         </section>
 
-        {/* Recent Activity */}
+        {/* ================= RECENT INTERNSHIP RECORDS ================= */}
+
         <section className="institution-card activity-card">
           <div className="institution-card-header">
             <div>
-              <p className="card-label">RECENT ACTIVITY</p>
-              <h2>Internship Updates</h2>
-            </div>
+              <p className="card-label">
+                LIVE INTERNSHIP DATA
+              </p>
 
-            <button className="view-button">
-              View All →
-            </button>
+              <h2>
+                Recent Internship Records
+              </h2>
+            </div>
           </div>
 
           <div className="activity-list">
-            <div className="activity-row">
-              <span className="activity-dot"></span>
+            {loading ? (
+              <p>
+                Loading internship records...
+              </p>
+            ) : internships.length === 0 ? (
+              <p>
+                No internship records available
+                yet.
+              </p>
+            ) : (
+              internships
+                .slice(0, 10)
+                .map((internship) => (
+                  <div
+                    className="activity-row"
+                    key={internship.id}
+                  >
+                    <span className="activity-dot"></span>
 
-              <div>
-                <strong>
-                  86 students started new internships
-                </strong>
-                <p>Internship participation</p>
-              </div>
+                    <div>
+                      <strong>
+                        {internship.student}
+                        {" — "}
+                        {internship.opportunity}
+                      </strong>
 
-              <small>Today</small>
+                      <p>
+                        {internship.organization}
+                        {" · "}
+                        {internship.status}
+                        {" · "}
+                        {internship.progress}%
+                      </p>
+                    </div>
+
+                    <small>
+                      {internship.startDate
+                        ? new Date(
+                            internship.startDate,
+                          ).toLocaleDateString()
+                        : internship.status}
+                    </small>
+                  </div>
+                ))
+            )}
+          </div>
+        </section>
+
+        {/* ================= DATA NOTE ================= */}
+
+        <section className="institution-card">
+          <div className="institution-card-header">
+            <div>
+              <p className="card-label">
+                ANALYTICS NOTE
+              </p>
+
+              <h2>
+                Current Data Coverage
+              </h2>
+            </div>
+          </div>
+
+          <div className="gap-list">
+            <div className="gap-row">
+              <span>
+                Total institution students
+              </span>
+
+              <strong>
+                {loading
+                  ? "..."
+                  : totalStudents}
+              </strong>
             </div>
 
-            <div className="activity-row">
-              <span className="activity-dot"></span>
+            <div className="gap-row">
+              <span>
+                Internship records
+              </span>
 
-              <div>
-                <strong>
-                  42 new internship opportunities were posted
-                </strong>
-                <p>Industry opportunities</p>
-              </div>
-
-              <small>Yesterday</small>
+              <strong>
+                {loading
+                  ? "..."
+                  : totalInternships}
+              </strong>
             </div>
 
-            <div className="activity-row">
-              <span className="activity-dot"></span>
+            <div className="gap-row">
+              <span>
+                Records per student
+              </span>
 
-              <div>
-                <strong>
-                  64 students completed their internship programs
-                </strong>
-                <p>Completion activity</p>
-              </div>
+              <strong>
+                {loading
+                  ? "..."
+                  : `${recordsPerStudent}%`}
+              </strong>
+            </div>
 
-              <small>2 days ago</small>
+            <div className="gap-row">
+              <span>
+                Average internship progress
+              </span>
+
+              <strong>
+                {loading
+                  ? "..."
+                  : `${averageProgress}%`}
+              </strong>
             </div>
           </div>
         </section>

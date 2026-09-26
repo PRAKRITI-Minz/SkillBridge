@@ -1,13 +1,123 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
+
 import IndustrySidebar from "./IndustrySidebar";
 import "./IndustryDashboard.css";
 
 function PostOpportunity() {
-  const [opportunityType, setOpportunityType] = useState("Internship");
+  const navigate = useNavigate();
 
-  const handleSubmit = (e) => {
+  const [formData, setFormData] = useState({
+    title: "",
+    type: "Internship",
+    description: "",
+    skillsRequired: "",
+    mode: "Hybrid",
+    location: "",
+    duration: "",
+    stipend: "",
+    deadline: "",
+  });
+
+  const [loading, setLoading] = useState(false);
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+
+  const handleChange = (e) => {
+    const { name, value } = e.target;
+
+    setFormData((current) => ({
+      ...current,
+      [name]: value,
+    }));
+  };
+
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    alert("Opportunity created successfully!");
+
+    try {
+      setLoading(true);
+      setMessage("");
+      setError("");
+
+      const token = localStorage.getItem("token");
+      const storedUser = JSON.parse(
+        localStorage.getItem("user") || "null"
+      );
+
+      if (!token) {
+        throw new Error("Please login again.");
+      }
+
+      const requiredSkills = formData.skillsRequired
+        .split(",")
+        .map((skill) => skill.trim())
+        .filter(Boolean);
+
+      if (requiredSkills.length === 0) {
+        throw new Error(
+          "Please enter at least one required skill."
+        );
+      }
+
+      if (!formData.deadline) {
+        throw new Error(
+          "Please select an application deadline."
+        );
+      }
+
+      const organization =
+        storedUser?.name ||
+        storedUser?.organization ||
+        "SkillBridge Industry";
+
+      const payload = {
+        title: formData.title.trim(),
+        organization,
+        description: formData.description.trim(),
+        type: formData.type,
+        skillsRequired: requiredSkills,
+        duration: formData.duration.trim(),
+        mode: formData.mode,
+        location: formData.location.trim(),
+        deadline: formData.deadline,
+        stipend: Number(formData.stipend) || 0,
+        status: "Open",
+      };
+
+      const response = await fetch(
+        "http://localhost:5000/api/opportunities",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify(payload),
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(
+          data.message || "Failed to publish opportunity."
+        );
+      }
+
+      setMessage(
+        "Opportunity published successfully. Redirecting..."
+      );
+
+      setTimeout(() => {
+        navigate("/industry/manage-opportunities");
+      }, 700);
+    } catch (err) {
+      console.error("Publish opportunity error:", err);
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -17,22 +127,45 @@ function PostOpportunity() {
       <main className="industry-main">
         <header className="industry-header">
           <div>
-            <p className="industry-eyebrow">OPPORTUNITIES</p>
+            <p className="industry-eyebrow">
+              OPPORTUNITIES
+            </p>
+
             <h1>Post an Opportunity</h1>
+
             <p>
-              Create internships, jobs, apprenticeships and other
-              industry opportunities for students and professionals.
+              Create internships, jobs and live projects
+              for students on SkillBridge.
             </p>
           </div>
         </header>
 
-        <form onSubmit={handleSubmit}>
+        {message && (
+          <section className="industry-card">
+            <p>
+              <strong>{message}</strong>
+            </p>
+          </section>
+        )}
 
-          {/* Basic Information */}
+        {error && (
+          <section className="industry-card">
+            <p>
+              <strong>Error:</strong> {error}
+            </p>
+          </section>
+        )}
+
+        <form onSubmit={handleSubmit}>
+          {/* ================= BASIC INFORMATION ================= */}
+
           <section className="industry-card">
             <div className="industry-card-header">
               <div>
-                <p className="industry-card-label">OPPORTUNITY DETAILS</p>
+                <p className="industry-card-label">
+                  OPPORTUNITY DETAILS
+                </p>
+
                 <h2>Basic Information</h2>
               </div>
             </div>
@@ -40,9 +173,13 @@ function PostOpportunity() {
             <div className="industry-form-grid">
               <div className="industry-form-group industry-form-full">
                 <label>Opportunity Title</label>
+
                 <input
                   type="text"
-                  placeholder="e.g. Software Development Intern"
+                  name="title"
+                  value={formData.title}
+                  onChange={handleChange}
+                  placeholder="e.g. Backend Developer Intern"
                   required
                 />
               </div>
@@ -51,30 +188,37 @@ function PostOpportunity() {
                 <label>Opportunity Type</label>
 
                 <select
-                  value={opportunityType}
-                  onChange={(e) => setOpportunityType(e.target.value)}
+                  name="type"
+                  value={formData.type}
+                  onChange={handleChange}
                 >
-                  <option>Internship</option>
-                  <option>Full-time Job</option>
-                  <option>Part-time Job</option>
-                  <option>Apprenticeship</option>
-                  <option>Live Project</option>
+                  <option value="Internship">
+                    Internship
+                  </option>
+
+                  <option value="Job">
+                    Job
+                  </option>
+
+                  <option value="Live Project">
+                    Live Project
+                  </option>
                 </select>
               </div>
 
               <div className="industry-form-group">
-                <label>Department</label>
+                <label>Work Mode</label>
 
-                <select defaultValue="">
-                  <option value="" disabled>
-                    Select department
+                <select
+                  name="mode"
+                  value={formData.mode}
+                  onChange={handleChange}
+                >
+                  <option value="Remote">Remote</option>
+                  <option value="Hybrid">Hybrid</option>
+                  <option value="On-site">
+                    On-site
                   </option>
-                  <option>Software Development</option>
-                  <option>Data & Analytics</option>
-                  <option>Product</option>
-                  <option>Cloud & Infrastructure</option>
-                  <option>Cybersecurity</option>
-                  <option>Research & Development</option>
                 </select>
               </div>
 
@@ -83,125 +227,45 @@ function PostOpportunity() {
 
                 <textarea
                   rows="5"
-                  placeholder="Describe the role, responsibilities and project..."
+                  name="description"
+                  value={formData.description}
+                  onChange={handleChange}
+                  placeholder="Describe the role, responsibilities and expectations..."
                   required
-                ></textarea>
+                />
               </div>
             </div>
           </section>
 
-          {/* Requirements */}
+          {/* ================= REQUIREMENTS ================= */}
+
           <section className="industry-card">
             <div className="industry-card-header">
               <div>
-                <p className="industry-card-label">CANDIDATE REQUIREMENTS</p>
+                <p className="industry-card-label">
+                  CANDIDATE REQUIREMENTS
+                </p>
+
                 <h2>Skills & Eligibility</h2>
               </div>
             </div>
 
             <div className="industry-form-grid">
-              <div className="industry-form-group">
+              <div className="industry-form-group industry-form-full">
                 <label>Required Skills</label>
 
                 <input
                   type="text"
-                  placeholder="React, Node.js, SQL, DSA"
+                  name="skillsRequired"
+                  value={formData.skillsRequired}
+                  onChange={handleChange}
+                  placeholder="React, JavaScript, Node.js, MongoDB"
+                  required
                 />
-              </div>
 
-              <div className="industry-form-group">
-                <label>Minimum Qualification</label>
-
-                <select defaultValue="">
-                  <option value="" disabled>
-                    Select qualification
-                  </option>
-                  <option>B.Tech / B.E.</option>
-                  <option>M.Tech / M.E.</option>
-                  <option>MCA</option>
-                  <option>MBA</option>
-                  <option>Any Graduate</option>
-                </select>
-              </div>
-
-              <div className="industry-form-group">
-                <label>Experience Level</label>
-
-                <select defaultValue="">
-                  <option value="" disabled>
-                    Select experience
-                  </option>
-                  <option>Students</option>
-                  <option>Freshers</option>
-                  <option>0–1 Years</option>
-                  <option>1–3 Years</option>
-                  <option>3+ Years</option>
-                </select>
-              </div>
-
-              <div className="industry-form-group">
-                <label>Eligible Branches</label>
-
-                <input
-                  type="text"
-                  placeholder="CSE, IT, ECE"
-                />
-              </div>
-
-              <div className="industry-form-group">
-                <label>Minimum CGPA</label>
-
-                <input
-                  type="number"
-                  min="0"
-                  max="10"
-                  step="0.01"
-                  placeholder="e.g. 7.00"
-                />
-              </div>
-
-              <div className="industry-form-group">
-                <label>Number of Positions</label>
-
-                <input
-                  type="number"
-                  min="1"
-                  placeholder="e.g. 10"
-                />
-              </div>
-            </div>
-          </section>
-
-          {/* Work Details */}
-          <section className="industry-card">
-            <div className="industry-card-header">
-              <div>
-                <p className="industry-card-label">WORK DETAILS</p>
-                <h2>Location & Compensation</h2>
-              </div>
-            </div>
-
-            <div className="industry-form-grid">
-              <div className="industry-form-group">
-                <label>Work Mode</label>
-
-                <select defaultValue="">
-                  <option value="" disabled>
-                    Select work mode
-                  </option>
-                  <option>Remote</option>
-                  <option>Hybrid</option>
-                  <option>On-site</option>
-                </select>
-              </div>
-
-              <div className="industry-form-group">
-                <label>Location</label>
-
-                <input
-                  type="text"
-                  placeholder="e.g. Bengaluru, India"
-                />
+                <small>
+                  Separate skills using commas.
+                </small>
               </div>
 
               <div className="industry-form-group">
@@ -209,7 +273,24 @@ function PostOpportunity() {
 
                 <input
                   type="text"
-                  placeholder="e.g. 6 Months"
+                  name="duration"
+                  value={formData.duration}
+                  onChange={handleChange}
+                  placeholder="e.g. 3 Months"
+                  required
+                />
+              </div>
+
+              <div className="industry-form-group">
+                <label>Location</label>
+
+                <input
+                  type="text"
+                  name="location"
+                  value={formData.location}
+                  onChange={handleChange}
+                  placeholder="e.g. Bengaluru, India"
+                  required
                 />
               </div>
 
@@ -217,18 +298,26 @@ function PostOpportunity() {
                 <label>Stipend / Salary</label>
 
                 <input
-                  type="text"
-                  placeholder="e.g. ₹25,000 / month"
+                  type="number"
+                  name="stipend"
+                  value={formData.stipend}
+                  onChange={handleChange}
+                  min="0"
+                  placeholder="e.g. 15000"
                 />
               </div>
             </div>
           </section>
 
-          {/* Application Details */}
+          {/* ================= APPLICATION ================= */}
+
           <section className="industry-card">
             <div className="industry-card-header">
               <div>
-                <p className="industry-card-label">APPLICATION</p>
+                <p className="industry-card-label">
+                  APPLICATION
+                </p>
+
                 <h2>Application Details</h2>
               </div>
             </div>
@@ -239,43 +328,39 @@ function PostOpportunity() {
 
                 <input
                   type="date"
+                  name="deadline"
+                  value={formData.deadline}
+                  onChange={handleChange}
                   required
                 />
-              </div>
-
-              <div className="industry-form-group">
-                <label>Interview Process</label>
-
-                <select defaultValue="">
-                  <option value="" disabled>
-                    Select process
-                  </option>
-                  <option>Online Assessment → Interview</option>
-                  <option>Resume Screening → Interview</option>
-                  <option>Direct Interview</option>
-                  <option>Technical Assessment → Interview</option>
-                </select>
               </div>
             </div>
           </section>
 
-          {/* Actions */}
+          {/* ================= ACTIONS ================= */}
+
           <section className="industry-form-actions">
             <button
               type="button"
               className="industry-secondary-button"
+              onClick={() =>
+                navigate("/industry/manage-opportunities")
+              }
+              disabled={loading}
             >
-              Save as Draft
+              Cancel
             </button>
 
             <button
               type="submit"
               className="industry-primary-button"
+              disabled={loading}
             >
-              Publish Opportunity →
+              {loading
+                ? "Publishing..."
+                : "Publish Opportunity →"}
             </button>
           </section>
-
         </form>
       </main>
     </div>
