@@ -2,6 +2,10 @@ const mongoose = require("mongoose");
 
 const userSchema = new mongoose.Schema(
   {
+    // ==========================================
+    // BASIC USER INFORMATION
+    // ==========================================
+
     name: {
       type: String,
       required: true,
@@ -28,6 +32,10 @@ const userSchema = new mongoose.Schema(
       enum: ["Student", "Industry", "Academia", "Institution"],
     },
 
+    // ==========================================
+    // PROFILE INFORMATION
+    // ==========================================
+
     institution: {
       type: String,
       default: "",
@@ -48,6 +56,10 @@ const userSchema = new mongoose.Schema(
       default: "",
     },
 
+    // ==========================================
+    // TECHNICAL SKILLS
+    // ==========================================
+
     skills: [
       {
         name: {
@@ -62,6 +74,28 @@ const userSchema = new mongoose.Schema(
       },
     ],
 
+    // ==========================================
+    // SOFT / PROFESSIONAL SKILLS
+    // ==========================================
+
+    softSkills: [
+      {
+        name: {
+          type: String,
+          trim: true,
+        },
+
+        level: {
+          type: String,
+          enum: ["Beginner", "Intermediate", "Advanced", "Expert"],
+        },
+      },
+    ],
+
+    // ==========================================
+    // SKILL GAPS
+    // ==========================================
+
     skillGaps: [
       {
         type: String,
@@ -69,12 +103,20 @@ const userSchema = new mongoose.Schema(
       },
     ],
 
+    // ==========================================
+    // INTERESTS
+    // ==========================================
+
     interests: [
       {
         type: String,
         trim: true,
       },
     ],
+
+    // ==========================================
+    // CERTIFICATIONS
+    // ==========================================
 
     certifications: [
       {
@@ -93,6 +135,10 @@ const userSchema = new mongoose.Schema(
         },
       },
     ],
+
+    // ==========================================
+    // PROJECTS
+    // ==========================================
 
     projects: [
       {
@@ -119,6 +165,84 @@ const userSchema = new mongoose.Schema(
         },
       },
     ],
+
+    // ==========================================
+    // ACHIEVEMENTS
+    // ==========================================
+
+    achievements: [
+      {
+        title: {
+          type: String,
+          trim: true,
+        },
+
+        description: {
+          type: String,
+          trim: true,
+        },
+
+        date: {
+          type: String,
+          default: "",
+          trim: true,
+        },
+      },
+    ],
+
+    // ==========================================
+    // PROFESSIONAL LINKS
+    // ==========================================
+
+    professionalLinks: {
+      github: {
+        type: String,
+        default: "",
+        trim: true,
+      },
+
+      linkedin: {
+        type: String,
+        default: "",
+        trim: true,
+      },
+
+      portfolio: {
+        type: String,
+        default: "",
+        trim: true,
+      },
+    },
+
+    // ==========================================
+    // PORTFOLIO VISIBILITY
+    // ==========================================
+
+    portfolioVisibility: {
+      type: String,
+      enum: ["Private", "Public"],
+      default: "Private",
+    },
+
+    // ==========================================
+    // ASSESSMENT
+    // ==========================================
+
+    assessmentCompleted: {
+      type: Boolean,
+      default: false,
+    },
+
+    assessmentScore: {
+      type: Number,
+      default: 0,
+      min: 0,
+      max: 100,
+    },
+
+    // ==========================================
+    // PROFILE COMPLETION
+    // ==========================================
 
     profileCompleted: {
       type: Boolean,

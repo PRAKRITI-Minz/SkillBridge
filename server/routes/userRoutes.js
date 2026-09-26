@@ -4,9 +4,9 @@ const { protect, authorize } = require("../middleware/authMiddleware");
 
 const router = express.Router();
 
-// =========================
+// =====================================================
 // GET CURRENT USER
-// =========================
+// =====================================================
 
 router.get("/me", protect, async (req, res) => {
   try {
@@ -22,9 +22,9 @@ router.get("/me", protect, async (req, res) => {
   }
 });
 
-// =========================
+// =====================================================
 // UPDATE CURRENT USER
-// =========================
+// =====================================================
 
 router.put("/me", protect, async (req, res) => {
   try {
@@ -38,11 +38,17 @@ router.put("/me", protect, async (req, res) => {
       interests,
       certifications,
       projects,
+      achievements,
+      professionalLinks,
+      portfolioVisibility,
     } = req.body;
 
     const user = req.user;
 
-    // Update only fields that were provided
+    // ==========================================
+    // BASIC PROFILE
+    // ==========================================
+
     if (name !== undefined) {
       user.name = name;
     }
@@ -63,45 +69,173 @@ router.put("/me", protect, async (req, res) => {
       user.bio = bio;
     }
 
+    // ==========================================
+    // SKILLS
+    // ==========================================
+
     if (skills !== undefined) {
+      if (!Array.isArray(skills)) {
+        return res.status(400).json({
+          message: "Skills must be an array.",
+        });
+      }
+
       user.skills = skills;
     }
 
+    // ==========================================
+    // INTERESTS
+    // ==========================================
+
     if (interests !== undefined) {
+      if (!Array.isArray(interests)) {
+        return res.status(400).json({
+          message: "Interests must be an array.",
+        });
+      }
+
       user.interests = interests;
     }
 
+    // ==========================================
+    // CERTIFICATIONS
+    // ==========================================
+
     if (certifications !== undefined) {
+      if (!Array.isArray(certifications)) {
+        return res.status(400).json({
+          message: "Certifications must be an array.",
+        });
+      }
+
       user.certifications = certifications;
     }
 
+    // ==========================================
+    // PROJECTS
+    // ==========================================
+
     if (projects !== undefined) {
+      if (!Array.isArray(projects)) {
+        return res.status(400).json({
+          message: "Projects must be an array.",
+        });
+      }
+
       user.projects = projects;
     }
 
-    // Check profile completion
+    // ==========================================
+    // ACHIEVEMENTS
+    // ==========================================
+
+    if (achievements !== undefined) {
+      if (!Array.isArray(achievements)) {
+        return res.status(400).json({
+          message: "Achievements must be an array.",
+        });
+      }
+
+      user.achievements = achievements;
+    }
+
+    // ==========================================
+    // PROFESSIONAL LINKS
+    // ==========================================
+
+    if (professionalLinks !== undefined) {
+      if (
+        typeof professionalLinks !== "object" ||
+        professionalLinks === null ||
+        Array.isArray(professionalLinks)
+      ) {
+        return res.status(400).json({
+          message: "Professional links must be an object.",
+        });
+      }
+
+      user.professionalLinks = {
+        github:
+          professionalLinks.github !== undefined
+            ? professionalLinks.github
+            : user.professionalLinks?.github || "",
+
+        linkedin:
+          professionalLinks.linkedin !== undefined
+            ? professionalLinks.linkedin
+            : user.professionalLinks?.linkedin || "",
+
+        portfolio:
+          professionalLinks.portfolio !== undefined
+            ? professionalLinks.portfolio
+            : user.professionalLinks?.portfolio || "",
+      };
+    }
+
+    // ==========================================
+    // PORTFOLIO VISIBILITY
+    // ==========================================
+
+    if (portfolioVisibility !== undefined) {
+      if (!["Private", "Public"].includes(portfolioVisibility)) {
+        return res.status(400).json({
+          message: "Portfolio visibility must be Private or Public.",
+        });
+      }
+
+      user.portfolioVisibility = portfolioVisibility;
+    }
+
+    // ==========================================
+    // PROFILE COMPLETION
+    // ==========================================
+
     user.profileCompleted =
       Boolean(user.name) &&
       Boolean(user.institution) &&
       Boolean(user.department);
 
+    // ==========================================
+    // SAVE
+    // ==========================================
+
     const updatedUser = await user.save();
+
+    // ==========================================
+    // RESPONSE
+    // ==========================================
 
     res.status(200).json({
       message: "Profile updated successfully.",
+
       user: {
         id: updatedUser._id,
         name: updatedUser.name,
         email: updatedUser.email,
         role: updatedUser.role,
+
         institution: updatedUser.institution,
         department: updatedUser.department,
         phone: updatedUser.phone,
         bio: updatedUser.bio,
+
         skills: updatedUser.skills,
+        softSkills: updatedUser.softSkills,
+        skillGaps: updatedUser.skillGaps,
         interests: updatedUser.interests,
+
         certifications: updatedUser.certifications,
         projects: updatedUser.projects,
+        achievements: updatedUser.achievements,
+
+        professionalLinks: updatedUser.professionalLinks,
+
+        portfolioVisibility: updatedUser.portfolioVisibility,
+
+        assessmentCompleted: updatedUser.assessmentCompleted,
+
+        assessmentScore: updatedUser.assessmentScore,
+
         profileCompleted: updatedUser.profileCompleted,
       },
     });
@@ -114,9 +248,9 @@ router.put("/me", protect, async (req, res) => {
   }
 });
 
-// =========================
+// =====================================================
 // UPDATE STUDENT SKILLS
-// =========================
+// =====================================================
 
 router.put("/me/skills", protect, authorize("Student"), async (req, res) => {
   try {
@@ -129,7 +263,7 @@ router.put("/me/skills", protect, authorize("Student"), async (req, res) => {
     }
 
     const cleanedSkills = skills
-      .filter((skill) => skill.name && skill.name.trim())
+      .filter((skill) => skill && skill.name && skill.name.trim())
       .map((skill) => ({
         name: skill.name.trim(),
         level: skill.level || "Beginner",
@@ -151,4 +285,5 @@ router.put("/me/skills", protect, authorize("Student"), async (req, res) => {
     });
   }
 });
+
 module.exports = router;
