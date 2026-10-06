@@ -649,12 +649,14 @@ function InstitutionDashboard() {
                     "Unknown Organization";
 
                   const partnerSubtitle =
-                    partner.institution ||
-                    `${partner.opportunities || 0} opportunity${
-                      partner.opportunities === 1
-                        ? ""
-                        : "ies"
-                    }`;
+                     partner.institution ||
+                       `${partner.opportunities || 0} ${
+                           partner.opportunities === 1
+                             ? "opportunity"
+                             : "opportunities"
+                  }`;
+   
+  
 
                   const partnerInitial =
                     partnerName
